@@ -73,7 +73,7 @@ ErrorInfo error_api_get_expired_info(void);
  *
  * \return bms_cellboard_error_converted_t*  A pointer to the payload
  */
-union CanBmsMessages *error_api_get_canlib_payload(size_t *byte_size);
+union CanBmsMessage *error_api_get_canlib_payload(size_t *byte_size);
 
 #else // CONF_ERROR_MODULE_ENABLE
 

@@ -17,8 +17,6 @@
 
 #include "volt.h"
 
-#ifdef CONF_VOLTAGE_MODULE_ENABLE
-
 /*!
  * \brief Initialize the voltage module
  *
@@ -37,24 +35,6 @@ enum VoltReturnCode volt_api_init(void);
  * \retval VOLT_RC_OK otherwise
  */
 enum VoltReturnCode volt_api_update_value(size_t index, volt value);
-
-/*!
- * \brief Update multiple voltage values
- *
- * \attention The array of values have to be a countigous memory area
- *
- * \param index The start index of the values to update
- * \param values A pointer to the array of values to copy
- * \param size The number of elements to copy
- *
- * \retval VOLT_RC_OUT_OF_BOUNDS if the index plus the size exceed the maximum number of values
- * \retval VOLT_RC_NULL_POINTER if a NULL pointer is given as parameter
- * \retval VOLT_RC_OK otherwise
- */
-enum VoltReturnCode volt_api_update_values(
-    size_t index,
-    const volt *values,
-    size_t size);
 
 /*!
  * \brief Get a pointer to the array where the voltage values are stored
@@ -109,31 +89,13 @@ volt volt_api_get_sum(void);
 bit_flag32 volt_api_select_values_above_target(volt target);
 
 /*!
- * \brief Copy a list of adjacent voltages
- *
- * \attention The out array should be large enough to store the required data
- *
- * \param out[out] The array where the values are copied into
- * \param start The index of the first element to copy
- * \param size The number of element that should be copied
- *
- * \retval VOLT_RC_NULL_POINTER if NULL is passed as parameter
- * \retval VOLT_RC_OUT_OF_BOUNDS if the required range exceeds the maximum number of voltages
- * \retval VOLT_RC_OK otherwise
- */
-enum VoltReturnCode volt_api_dump_values(
-    volt *out,
-    size_t start,
-    size_t size);
-
-/*!
  * \brief Get a pointer to the CAN payload of the cells voltage info
  *
  * \param byte_size[out] A pointer where the size of the payload in bytes is stored (can be NULL)
  *
  * \returns Pointer of the payload
  */
-union CanBmsMessages *volt_api_get_voltage_info_canlib_payload(size_t *byte_size);
+union CanBmsMessage *volt_api_get_voltage_info_canlib_payload(size_t *byte_size);
 
 /*!
  * \brief Get a pointer to the CAN payload of the cells voltages
@@ -142,18 +104,6 @@ union CanBmsMessages *volt_api_get_voltage_info_canlib_payload(size_t *byte_size
  *
  * \returns Pointer of the payload
  */
-union CanBmsMessages *volt_api_get_voltage_canlib_payload(size_t *byte_size);
-
-#else // CONF_VOLTAGE_MODULE_ENABLE
-
-#define volt_api_init() (VOLT_RC_OK)
-#define volt_api_update_value(index, value) (VOLT_RC_OK)
-#define volt_api_update_values(index, value, size) (VOLT_RC_OK)
-#define volt_api_get_values() (NULL)
-#define volt_api_select_values_above_target(target) (0U)
-#define volt_api_dump_values(out, start, size) (VOLT_RC_OK)
-#define volt_api_get_canlib_payload(byte_size) (NULL)
-
-#endif // CONF_VOLTAGE_MODULE_ENABLE
+union CanBmsMessage *volt_api_get_voltage_canlib_payload(size_t *byte_size);
 
 #endif // VOLT_API_H

@@ -17,7 +17,6 @@
 #include "cellboard-def.h"
 #include "eagletrt-api.h"
 #include "eagletrt.h"
-#include "error-api.h"
 #include "ltc6811-1-api.h"
 #include "bms-monitor-fsm.h"
 #include "volt-api.h"
@@ -82,18 +81,11 @@ enum BmsManagerReturnCode bms_manager_api_write_configuration(void) {
         bms_handler.requested_config,
         cmd);
     if (byte_size != LTC6811_1_WRITE_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT)) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_CONFIGURATION);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
     // Send command bytes
-    const enum BmsManagerReturnCode code = bms_handler.send(cmd, byte_size);
-    if (code != BMS_MANAGER_RC_BUSY && code != BMS_MANAGER_RC_OK) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_CONFIGURATION);
-    } else {
-        error_api_reset(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_CONFIGURATION);
-    }
-    return code;
+    return bms_handler.send(cmd, byte_size);
 }
 
 enum BmsManagerReturnCode bms_manager_api_read_configuration(void) {
@@ -101,7 +93,6 @@ enum BmsManagerReturnCode bms_manager_api_read_configuration(void) {
     uint8_t cmd[LTC6811_1_READ_BUFFER_SIZE];
     size_t byte_size = ltc6811_1_api_rdcfg_encode_broadcast(&bms_handler.ltc_handler, cmd);
     if (byte_size != LTC6811_1_READ_BUFFER_SIZE) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_CONFIGURATION);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
@@ -110,18 +101,13 @@ enum BmsManagerReturnCode bms_manager_api_read_configuration(void) {
     // Send command bytes
     const enum BmsManagerReturnCode code = bms_handler.send_receive(cmd, data, byte_size, LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT));
     if (code != BMS_MANAGER_RC_OK) {
-        if (code != BMS_MANAGER_RC_BUSY) {
-            error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_CONFIGURATION);
-        }
         return code;
     }
 
     byte_size = ltc6811_1_api_rdcfg_decode_broadcast(&bms_handler.ltc_handler, data, bms_handler.actual_config);
     if (byte_size != LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT)) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_CONFIGURATION);
         return BMS_MANAGER_RC_DECODE_ERROR;
     }
-    error_api_reset(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_CONFIGURATION);
     return code;
 }
 
@@ -135,18 +121,11 @@ enum BmsManagerReturnCode bms_manager_api_start_volt_conversion(void) {
         LTC6811_1_CH_ALL,
         cmd);
     if (byte_size != LTC6811_1_POLL_BUFFER_SIZE) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_VOLTAGE);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
     // Send command bytes
-    const enum BmsManagerReturnCode code = bms_handler.send(cmd, byte_size);
-    if (code != BMS_MANAGER_RC_BUSY && code != BMS_MANAGER_RC_OK) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_VOLTAGE);
-    } else {
-        error_api_reset(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_VOLTAGE);
-    }
-    return code;
+    return bms_handler.send(cmd, byte_size);
 }
 
 enum BmsManagerReturnCode bms_manager_api_start_temp_conversion(void) {
@@ -158,25 +137,17 @@ enum BmsManagerReturnCode bms_manager_api_start_temp_conversion(void) {
         LTC6811_1_CHG_GPIO_ALL,
         cmd);
     if (byte_size != LTC6811_1_POLL_BUFFER_SIZE) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_TEMPERATURE_DISCHARGE);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
     // Send command bytes
-    enum BmsManagerReturnCode code = bms_handler.send(cmd, byte_size);
-    if (code != BMS_MANAGER_RC_BUSY && code != BMS_MANAGER_RC_OK) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_TEMPERATURE_DISCHARGE);
-    } else {
-        error_api_reset(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_TEMPERATURE_DISCHARGE);
-    }
-    return code;
+    return bms_handler.send(cmd, byte_size);
 }
 
 enum BmsManagerReturnCode bms_manager_api_start_open_wire_conversion(const enum BmsManagerOpenWireOperation pull_up) {
     // Encode the command
 
     if (pull_up >= BMS_MANAGER_OPEN_WIRE_OPERATION_COUNT) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_OPEN_WIRE);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
@@ -189,18 +160,11 @@ enum BmsManagerReturnCode bms_manager_api_start_open_wire_conversion(const enum 
         LTC6811_1_CH_ALL,
         cmd);
     if (byte_size != LTC6811_1_POLL_BUFFER_SIZE) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_OPEN_WIRE);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
     // Send command bytes
-    const enum BmsManagerReturnCode code = bms_handler.send(cmd, byte_size);
-    if (code != BMS_MANAGER_RC_BUSY && code != BMS_MANAGER_RC_OK) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_OPEN_WIRE);
-    } else {
-        error_api_reset(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_OPEN_WIRE);
-    }
-    return code;
+    return bms_handler.send(cmd, byte_size);
 }
 
 enum BmsManagerReturnCode bms_manager_api_poll_conversion_status(void) {
@@ -208,7 +172,6 @@ enum BmsManagerReturnCode bms_manager_api_poll_conversion_status(void) {
     uint8_t cmd[LTC6811_1_POLL_BUFFER_SIZE];
     const size_t byte_size = ltc6811_1_api_pladc_encode_broadcast(&bms_handler.ltc_handler, cmd);
     if (byte_size != LTC6811_1_POLL_BUFFER_SIZE) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_POLL);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
@@ -216,12 +179,8 @@ enum BmsManagerReturnCode bms_manager_api_poll_conversion_status(void) {
     uint8_t poll_status = 0;
     const enum BmsManagerReturnCode code = bms_handler.send_receive(cmd, &poll_status, byte_size, LTC6811_1_POLL_BYTE_COUNT);
     if (code != BMS_MANAGER_RC_OK) {
-        if (code != BMS_MANAGER_RC_BUSY) {
-            error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_POLL);
-        }
         return code;
     }
-    error_api_reset(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_POLL);
     return ltc6811_1_api_pladc_is_completed(poll_status) ? BMS_MANAGER_RC_OK : BMS_MANAGER_RC_BUSY;
 }
 
@@ -229,7 +188,6 @@ enum BmsManagerReturnCode bms_manager_api_read_voltages(const enum BmsManagerVol
     // Encode the command
 
     if (reg >= BMS_MANAGER_VOLTAGE_REGISTER_COUNT) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_VOLTAGE);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
@@ -239,7 +197,6 @@ enum BmsManagerReturnCode bms_manager_api_read_voltages(const enum BmsManagerVol
         (enum Ltc68111Cvxr)reg,
         cmd);
     if (byte_size != LTC6811_1_READ_BUFFER_SIZE) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_VOLTAGE);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
@@ -249,18 +206,13 @@ enum BmsManagerReturnCode bms_manager_api_read_voltages(const enum BmsManagerVol
     // Send command bytes
     const enum BmsManagerReturnCode code = bms_handler.send_receive(cmd, data, byte_size, LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT));
     if (code != BMS_MANAGER_RC_OK) {
-        if (code != BMS_MANAGER_RC_BUSY) {
-            error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_VOLTAGE);
-        }
         return code;
     }
 
     byte_size = ltc6811_1_api_rdcv_decode_broadcast(&bms_handler.ltc_handler, data, volts);
     if (byte_size != LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT)) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_VOLTAGE);
         return BMS_MANAGER_RC_DECODE_ERROR;
     }
-    error_api_reset(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_VOLTAGE);
 
     // Save voltages
     for (size_t ltc = 0U; ltc < CELLBOARD_SEGMENT_LTC_COUNT; ++ltc) {
@@ -292,7 +244,6 @@ enum BmsManagerReturnCode bms_manager_api_read_temperatures(const enum BmsManage
         (enum Ltc68111Avxr)reg,
         cmd);
     if (byte_size != LTC6811_1_READ_BUFFER_SIZE) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_TEMPERATURE_DISCHARGE);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
@@ -302,18 +253,13 @@ enum BmsManagerReturnCode bms_manager_api_read_temperatures(const enum BmsManage
     // Send command bytes
     const enum BmsManagerReturnCode code = bms_handler.send_receive(cmd, data, byte_size, LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT));
     if (code != BMS_MANAGER_RC_OK) {
-        if (code != BMS_MANAGER_RC_BUSY) {
-            error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_TEMPERATURE_DISCHARGE);
-        }
         return code;
     }
 
     byte_size = ltc6811_1_api_rdaux_decode_broadcast(&bms_handler.ltc_handler, data, temp);
     if (byte_size != LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT)) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_TEMPERATURE_DISCHARGE);
         return BMS_MANAGER_RC_DECODE_ERROR;
     }
-    error_api_reset(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_TEMPERATURE_DISCHARGE);
 
     // Save temperatures
     // Only the last LTC has the temperature sensors attached
@@ -341,7 +287,6 @@ enum BmsManagerReturnCode bms_manager_api_read_temperatures(const enum BmsManage
 enum BmsManagerReturnCode bms_manager_api_read_open_wire_voltages(const enum BmsManagerVoltageRegister reg, const enum BmsManagerOpenWireOperation pull_up_operation) {
 
     if (reg >= BMS_MANAGER_VOLTAGE_REGISTER_COUNT || pull_up_operation >= BMS_MANAGER_OPEN_WIRE_OPERATION_COUNT) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_OPEN_WIRE);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
@@ -352,7 +297,6 @@ enum BmsManagerReturnCode bms_manager_api_read_open_wire_voltages(const enum Bms
         (enum Ltc68111Cvxr)reg,
         cmd);
     if (byte_size != LTC6811_1_READ_BUFFER_SIZE) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_OPEN_WIRE);
         return BMS_MANAGER_RC_ENCODE_ERROR;
     }
 
@@ -362,18 +306,13 @@ enum BmsManagerReturnCode bms_manager_api_read_open_wire_voltages(const enum Bms
     // Send command bytes
     const enum BmsManagerReturnCode code = bms_handler.send_receive(cmd, data, byte_size, LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT));
     if (code != BMS_MANAGER_RC_OK) {
-        if (code != BMS_MANAGER_RC_BUSY) {
-            error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_OPEN_WIRE);
-        }
         return code;
     }
 
     byte_size = ltc6811_1_api_rdcv_decode_broadcast(&bms_handler.ltc_handler, data, volts);
     if (byte_size != LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT)) {
-        error_api_set(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_OPEN_WIRE);
         return BMS_MANAGER_RC_DECODE_ERROR;
     }
-    error_api_reset(ERROR_GROUP_BMS_MONITOR_COMMUNICATION, ERROR_BMS_MONITOR_COMMUNICATION_INSTANCE_OPEN_WIRE);
 
     // Save voltages
     for (size_t ltc = 0U; ltc < CELLBOARD_SEGMENT_LTC_COUNT; ++ltc) {
@@ -408,26 +347,20 @@ bit_flag32 bms_manager_api_check_open_wire(void) {
         // Check first and last voltages
 
         // if (fabs(bms_handler.pup[LTC6811_1_PUP_ACTIVE][0U + offset]) <= BMS_MANAGER_OPEN_WIRE_ZERO_V) {
-        //     error_api_set(ERROR_GROUP_OPEN_WIRE, 0U);
         //     open_wire_cells = EAGLETRT_API_BIT_SET(open_wire_cells, 0U + offset);
         // }
         // if (fabs(bms_handler.pup[LTC6811_1_PUP_INACTIVE][CELLBOARD_SEGMENT_SERIES_PER_LTC_COUNT - 1U + offset]) <= BMS_MANAGER_OPEN_WIRE_ZERO_V) {
-        //     error_api_set(ERROR_GROUP_OPEN_WIRE, 12U);
         //     open_wire_cells = EAGLETRT_API_BIT_SET(open_wire_cells, CELLBOARD_SEGMENT_SERIES_PER_LTC_COUNT - 1U + offset);
         // }
 
         // Check other voltages
         for (size_t i = 1U; i < CELLBOARD_SEGMENT_SERIES_PER_LTC_COUNT; ++i) {
             // BUG: Not reliable
-            // error_api_set(ERROR_GROUP_OPEN_WIRE, i);
             if (i == 0 || i == 13) {
                 const volt delta_v = bms_handler.pup[LTC6811_1_PUP_ACTIVE][i + offset] - bms_handler.pup[LTC6811_1_PUP_INACTIVE][i + offset];
                 if (delta_v < LTC6811_1_OPEN_WIRE_THRESHOLD_V) {
                     // Check for dip switches
-                    error_api_set(ERROR_GROUP_OPEN_WIRE, i);
                     open_wire_cells = EAGLETRT_API_BIT_SET(open_wire_cells, i + offset);
-                } else {
-                    error_api_reset(ERROR_GROUP_OPEN_WIRE, i);
                 }
             }
         }

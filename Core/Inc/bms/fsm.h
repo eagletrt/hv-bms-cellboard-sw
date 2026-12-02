@@ -98,7 +98,7 @@ struct FsmHandler {
     Watchdog discharge_wdg; /*!< Watchdog used for the discharge procedure */
     Watchdog cooldown_wdg;  /*!< Watchdog used for the cooldown procedure */
 
-    union CanBmsMessages libcan_message_status; /*!< The CAN payload for the FSM status */
+    union CanBmsMessage libcan_message_status; /*!< The CAN payload for the FSM status */
 };
 
 /*** USER CODE END TYPES ***/
@@ -168,7 +168,7 @@ fsm_state_t fsm_get_status(void);
  *
  * \returns Pointer of the payload
  */
-union CanBmsMessages *fsm_get_status_canlib_payload(size_t *byte_size);
+union CanBmsMessage *fsm_get_status_canlib_payload(size_t *byte_size);
 
 /*** USER CODE END FUNCTIONS ***/
 

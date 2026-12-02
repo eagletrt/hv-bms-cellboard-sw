@@ -124,8 +124,8 @@ struct TempHandler {
     // bms_cellboard_discharge_temperature_converted_t discharge_temp_can_payload; /*!< The canlib payload used to send the discharge resistors temperature data via CAN */
     size_t offset; /*!< An offset used when the canlib payload is sent to send different values at each transmission */
 
-    union CanBmsMessages libcan_message_temperature;
-    union CanBmsMessages libcan_message_temperature_info;
+    union CanBmsMessage libcan_message_temperature;
+    union CanBmsMessage libcan_message_temperature_info;
 };
 
 #endif // TEMP_H

@@ -21,8 +21,6 @@ Functions and types have been generated with prefix "bms_monitor_fsm_"
 
 #include "bms-manager-api.h"
 #include "eagletrt-api.h"
-#include "error-api.h"
-#include "error.h"
 
 /*** USER CODE END MACROS ***/
 

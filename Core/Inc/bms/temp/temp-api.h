@@ -162,7 +162,7 @@ enum TempReturnCode temp_api_dump_values(
  *
  * \returns Pointer of the payload
  */
-union CanBmsMessages *temp_api_get_temperature_canlib_payload(size_t *byte_size);
+union CanBmsMessage *temp_api_get_temperature_canlib_payload(size_t *byte_size);
 
 /*!
  * \brief Get a pointer to the CAN payload of the cells temperature info
@@ -171,7 +171,7 @@ union CanBmsMessages *temp_api_get_temperature_canlib_payload(size_t *byte_size)
  *
  * \returns Pointer of the payload
  */
-union CanBmsMessages *temp_api_get_temperature_info_canlib_payload(size_t *byte_size);
+union CanBmsMessage *temp_api_get_temperature_info_canlib_payload(size_t *byte_size);
 
 // TODO: update libcan
 // /*!

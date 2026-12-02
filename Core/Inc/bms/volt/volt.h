@@ -17,16 +17,6 @@
 #include "can-bms.h"
 
 /*!
- * \defgroup VOLT_LIMIT_V Minimum and maximum allowed cell voltage in V
- * @{
- */
-/* Minimum cell voltage in V */
-#define VOLT_MIN_V (2.8f)
-/* Maximum cell voltage in V */
-#define VOLT_MAX_V (4.2f)
-/*! @} */
-
-/*!
  * \brief Type definition for the array of cells voltages
  *
  * \details This is a type definition for an array of CELLBOARD_SEGMENT_SERIES_COUNT
@@ -50,8 +40,8 @@ enum VoltReturnCode {
 struct VoltHandler {
     cells_volt voltages; /*<! The array of cells voltages in V */
 
-    union CanBmsMessages libcan_message_voltage;      /*<! The canlib payload of the cells voltages */
-    union CanBmsMessages libcan_message_voltage_info; /*<! The canlib payload of the cells voltage info */
+    union CanBmsMessage libcan_message_voltage;      /*<! The canlib payload of the cells voltages */
+    union CanBmsMessage libcan_message_voltage_info; /*<! The canlib payload of the cells voltage info */
 };
 
 #endif // VOLT_H

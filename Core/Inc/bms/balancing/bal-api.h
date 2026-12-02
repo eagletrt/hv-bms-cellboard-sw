@@ -93,7 +93,7 @@ enum BalReturnCode bal_api_resume(void);
  *
  * \return Pointer of the payload
  */
-union CanBmsMessages *bal_api_get_canlib_payload(size_t *byte_size);
+union CanBmsMessage *bal_api_get_canlib_payload(size_t *byte_size);
 
 #else // CONF_BALANCING_MODULE_ENABLE
 

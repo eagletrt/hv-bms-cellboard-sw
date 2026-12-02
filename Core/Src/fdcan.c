@@ -49,7 +49,7 @@ void MX_FDCAN1_Init(void) {
     hfdcan1.Init.ClockDivider = FDCAN_CLOCK_DIV1;
     hfdcan1.Init.FrameFormat = FDCAN_FRAME_CLASSIC;
     hfdcan1.Init.Mode = FDCAN_MODE_NORMAL;
-    hfdcan1.Init.AutoRetransmission = DISABLE;
+    hfdcan1.Init.AutoRetransmission = ENABLE;
     hfdcan1.Init.TransmitPause = DISABLE;
     hfdcan1.Init.ProtocolException = DISABLE;
     hfdcan1.Init.NominalPrescaler = 5;
@@ -83,15 +83,15 @@ void MX_FDCAN1_Init(void) {
         .FilterType = FDCAN_FILTER_DUAL,
         .FilterConfig = FDCAN_FILTER_TO_RXFIFO0,
         .FilterID1 = CAN_BMS_MESSAGE_FRAME_ID_TSACMAINBOARDBALANCINGSET,
-        .FilterID2 = CAN_BMS_MESSAGE_FRAME_ID_TSACMAINBOARDFLASHSET
+        .FilterID2 = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1FLASHINGRX
     };
     FDCAN_FilterTypeDef f2 = {
         .IdType = FDCAN_STANDARD_ID,
         .FilterIndex = 1,
         .FilterType = FDCAN_FILTER_DUAL,
         .FilterConfig = FDCAN_FILTER_TO_RXFIFO0,
-        .FilterID1 = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1FLASH,
-        .FilterID2 = CAN_BMS_MESSAGE_FRAME_ID_TSACMAINBOARDFLASHCELLBOARD1
+        .FilterID1 = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1FLASHINGTX,
+        .FilterID2 = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1FLASHINGRX
     };
     HAL_FDCAN_ConfigFilter(&HCAN_BMS, &f1);
     HAL_FDCAN_ConfigFilter(&HCAN_BMS, &f2);

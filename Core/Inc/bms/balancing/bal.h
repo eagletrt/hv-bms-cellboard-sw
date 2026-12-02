@@ -70,7 +70,7 @@ struct BalHandler {
     enum BalStatus status;   /*!< The actual balancing status */
     struct BalParams params; /*!< The balancing parameters */
 
-    union CanBmsMessages libcan_message_balancing;
+    union CanBmsMessage libcan_message_balancing;
 };
 
 #endif // BAL_H

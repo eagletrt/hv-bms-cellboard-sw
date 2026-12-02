@@ -23,7 +23,6 @@ Functions and types have been generated with prefix "fsm_"
 #include "timebase.h"
 #include "identity-api.h"
 #include "bal-api.h"
-#include "error-api.h"
 #include "programmer-api.h"
 #include "led-api.h"
 /*** USER CODE END MACROS ***/
@@ -130,7 +129,6 @@ fsm_state_t fsm_do_init(fsm_state_data *data) {
             next_state = FSM_STATE_IDLE;
             break;
         default:
-            error_api_set(ERROR_GROUP_POST, 0U);
             next_state = FSM_STATE_FATAL;
             break;
     }
@@ -163,9 +161,7 @@ fsm_state_t fsm_do_idle(fsm_state_data *data) {
     }
     (void)led_api_routine(timebase_get_time());
 
-    if (error_api_get_expired() > 0U) {
-        next_state = FSM_STATE_FATAL;
-    } else if (fsm_is_event_triggered()) {
+    if (fsm_is_event_triggered()) {
         // Check for flash request
         if (fsm_fired_event->type == FSM_EVENT_TYPE_FLASH_REQUEST) {
             next_state = FSM_STATE_FLASH;
@@ -242,9 +238,7 @@ fsm_state_t fsm_do_flash(fsm_state_data *data) {
     }
 
     const enum ProgrammerReturnCode code = programmer_api_routine();
-    if (error_api_get_expired() > 0U) {
-        next_state = FSM_STATE_FATAL;
-    } else if (code == PROGRAMMER_RC_TIMEOUT || code == PROGRAMMER_RC_OK) {
+    if (code == PROGRAMMER_RC_TIMEOUT || code == PROGRAMMER_RC_OK) {
         next_state = FSM_STATE_IDLE;
     }
     /*** USER CODE END DO_FLASH ***/
@@ -278,11 +272,8 @@ fsm_state_t fsm_do_discharge(fsm_state_data *data) {
     }
     (void)led_api_routine(timebase_get_time());
 
-    if (error_api_get_expired() > 0U) {
-        next_state = FSM_STATE_FATAL;
-    }
     // Check for balancing request
-    else if (fsm_is_event_triggered()) {
+    if (fsm_is_event_triggered()) {
         if (fsm_fired_event->type == FSM_EVENT_TYPE_BALANCING_STOP) {
             next_state = FSM_STATE_IDLE;
         }
@@ -323,11 +314,8 @@ fsm_state_t fsm_do_cooldown(fsm_state_data *data) {
     }
     (void)led_api_routine(timebase_get_time());
 
-    if (error_api_get_expired() > 0U) {
-        next_state = FSM_STATE_FATAL;
-    }
     // Check for balancing request
-    else if (fsm_is_event_triggered()) {
+    if (fsm_is_event_triggered()) {
         if (fsm_fired_event->type == FSM_EVENT_TYPE_BALANCING_STOP) {
             next_state = FSM_STATE_IDLE;
         }
@@ -530,7 +518,7 @@ fsm_state_t fsm_get_status(void) {
     return fsm_handler.fsm_state;
 }
 
-union CanBmsMessages *fsm_get_status_canlib_payload(size_t *byte_size) {
+union CanBmsMessage *fsm_get_status_canlib_payload(size_t *byte_size) {
     enum CellboardId cellboard = identity_api_get_cellboard_id();
     uint32_t can_byte_size[] = {
         can_bms_byte_size_tsaccellboard1fsm,
@@ -544,7 +532,7 @@ union CanBmsMessages *fsm_get_status_canlib_payload(size_t *byte_size) {
         *byte_size = can_byte_size[cellboard];
     }
 
-    union CanBmsMessages *payload = &fsm_handler.libcan_message_status;
+    union CanBmsMessage *payload = &fsm_handler.libcan_message_status;
     switch (cellboard) {
         case CELLBOARD_ID_0:
             payload->tsaccellboard1fsm.status = fsm_handler.fsm_state;

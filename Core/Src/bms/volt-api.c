@@ -13,38 +13,12 @@
 
 #include "cellboard-def.h"
 #include "identity-api.h"
-#include "error-api.h"
 
 #include "can-bms.h"
 #include "eagletrt-api.h"
 #include "volt.h"
 
-#ifdef CONF_VOLTAGE_MODULE_ENABLE
-
 EAGLETRT_STATIC struct VoltHandler volt_handler;
-
-/*!
- * \brief Check if the voltage values are in range otherwise set an error
- *
- * \param index The index of the cell voltage to check
- * \param value The cell voltage value in V
- */
-
-EAGLETRT_STATIC_INLINE void prv_volt_api_check_value(const uint16_t index, const volt value) {
-#ifdef CONF_VOLTAGE_CHECK_ENABLE
-    if (value < VOLT_MIN_V) {
-        error_api_set(ERROR_GROUP_UNDER_VOLTAGE, index);
-    } else {
-        error_api_reset(ERROR_GROUP_UNDER_VOLTAGE, index);
-    }
-
-    if (value > VOLT_MAX_V) {
-        error_api_set(ERROR_GROUP_OVER_VOLTAGE, index);
-    } else {
-        error_api_reset(ERROR_GROUP_OVER_VOLTAGE, index);
-    }
-#endif // VOLTAGE_CHECK_ENABLE
-}
 
 enum VoltReturnCode volt_api_init(void) {
     memset(&volt_handler, 0U, sizeof(volt_handler));
@@ -56,22 +30,6 @@ enum VoltReturnCode volt_api_update_value(const size_t index, const volt value) 
         return VOLT_RC_OUT_OF_BOUNDS;
     }
     volt_handler.voltages[index] = value;
-    //prv_volt_api_check_value(index, value);
-    return VOLT_RC_OK;
-}
-
-enum VoltReturnCode volt_api_update_values(const size_t index, const volt *const values, const size_t size) {
-    if (values == NULL) {
-        return VOLT_RC_NULL_POINTER;
-    }
-    if (index + size > CELLBOARD_SEGMENT_SERIES_COUNT) {
-        return VOLT_RC_OUT_OF_BOUNDS;
-    }
-    for (size_t i = 0U; i < size; ++i) {
-        volt_handler.voltages[index + i] = values[i];
-
-        //prv_volt_api_check_value(index + i, volt_handler.voltages[index + i]);
-    }
     return VOLT_RC_OK;
 }
 
@@ -119,21 +77,7 @@ bit_flag32 volt_api_select_values_above_target(const volt target) {
     return bits;
 }
 
-enum VoltReturnCode volt_api_dump_values(
-    volt *const out,
-    const size_t start,
-    const size_t size) {
-    if (out == NULL) {
-        return VOLT_RC_NULL_POINTER;
-    }
-    if (start >= CELLBOARD_SEGMENT_SERIES_COUNT || start + size >= CELLBOARD_SEGMENT_SERIES_COUNT) {
-        return VOLT_RC_OUT_OF_BOUNDS;
-    }
-    memcpy(out, volt_handler.voltages + start, size * sizeof(volt_handler.voltages[0U]));
-    return VOLT_RC_OK;
-}
-
-union CanBmsMessages *volt_api_get_voltage_info_canlib_payload(size_t *byte_size) {
+union CanBmsMessage *volt_api_get_voltage_info_canlib_payload(size_t *byte_size) {
     enum CellboardId cellboard = identity_api_get_cellboard_id();
     uint32_t can_byte_size[] = {
         can_bms_byte_size_tsaccellboard1voltageinfo,
@@ -147,7 +91,7 @@ union CanBmsMessages *volt_api_get_voltage_info_canlib_payload(size_t *byte_size
         *byte_size = can_byte_size[cellboard];
     }
 
-    union CanBmsMessages *payload = &volt_handler.libcan_message_voltage_info;
+    union CanBmsMessage *payload = &volt_handler.libcan_message_voltage_info;
     switch (cellboard) {
         case CELLBOARD_ID_0:
             payload->tsaccellboard1voltageinfo.total = volt_api_get_sum();
@@ -191,7 +135,7 @@ union CanBmsMessages *volt_api_get_voltage_info_canlib_payload(size_t *byte_size
     return payload;
 }
 
-union CanBmsMessages *volt_api_get_voltage_canlib_payload(size_t *byte_size) {
+union CanBmsMessage *volt_api_get_voltage_canlib_payload(size_t *byte_size) {
     enum CellboardId cellboard = identity_api_get_cellboard_id();
     uint32_t can_byte_size[] = {
         can_bms_byte_size_tsaccellboard1voltage,
@@ -206,7 +150,7 @@ union CanBmsMessages *volt_api_get_voltage_canlib_payload(size_t *byte_size) {
     }
 
     const cells_volt *voltage = volt_api_get_values();
-    union CanBmsMessages *message = &volt_handler.libcan_message_voltage;
+    union CanBmsMessage *message = &volt_handler.libcan_message_voltage;
     switch (cellboard) {
         case CELLBOARD_ID_0: {
             struct CanBmsTsaccellboard1voltage *payload = &message->tsaccellboard1voltage;
@@ -459,23 +403,3 @@ union CanBmsMessages *volt_api_get_voltage_canlib_payload(size_t *byte_size) {
     }
     return message;
 }
-
-#ifdef CONF_VOLTAGE_STRINGS_ENABLE
-
-EAGLETRT_STATIC char *volt_module_name = "voltage";
-
-EAGLETRT_STATIC char *volt_return_code_name[] = {
-    [VOLT_RC_OK] = "ok",
-    [VOLT_RC_NULL_POINTER] = "null pointer",
-    [VOLT_RC_OUT_OF_BOUNDS] = "out of bounds"
-};
-
-EAGLETRT_STATIC char *volt_return_code_description[] = {
-    [VOLT_RC_OK] = "executed successfully",
-    [VOLT_RC_NULL_POINTER] = "attempt to dereference a null pointer",
-    [VOLT_RC_OUT_OF_BOUNDS] = "attempt to access an invalid memory region"
-};
-
-#endif // CONF_VOLTAGE_STRINGS_ENABLE
-
-#endif // CONF_VOLTAGE_MODULE_ENABLE

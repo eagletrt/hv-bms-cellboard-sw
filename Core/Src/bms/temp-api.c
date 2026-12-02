@@ -12,7 +12,6 @@
 
 #include "cellboard-def.h"
 #include "identity-api.h"
-#include "error-api.h"
 #include "eagletrt-api.h"
 
 #ifdef CONF_TEMPERATURE_MODULE_ENABLE
@@ -61,19 +60,6 @@ celsius prv_temp_api_discharge_volt_to_celsius(volt value) {
            (TEMP_DISCHARGE_COEFF_5 * val5);
 }
 
-EAGLETRT_STATIC_INLINE void prv_temp_api_check_cells_value(const uint16_t index, const celsius value) {
-    if (value < TEMP_MIN_C) {
-        error_api_set(ERROR_GROUP_UNDER_TEMPERATURE_CELLS, index);
-    } else {
-        error_api_reset(ERROR_GROUP_UNDER_TEMPERATURE_CELLS, index);
-    }
-    if (value > TEMP_MAX_C) {
-        error_api_set(ERROR_GROUP_OVER_TEMPERATURE_CELLS, index);
-    } else {
-        error_api_reset(ERROR_GROUP_OVER_TEMPERATURE_CELLS, index);
-    }
-}
-
 enum TempReturnCode temp_api_init(const temp_set_mux_address_callback set_address, const temp_start_conversion_callback start_conversion) {
     if (set_address == NULL || start_conversion == NULL) {
         return TEMP_RC_NULL_POINTER;
@@ -118,7 +104,6 @@ enum TempReturnCode temp_api_update_value(const size_t index, const celsius valu
         return TEMP_RC_OUT_OF_BOUNDS;
     }
     temp_handler.temperatures[index] = value;
-    prv_temp_api_check_cells_value(index, value);
     return TEMP_RC_OK;
 }
 
@@ -131,7 +116,6 @@ enum TempReturnCode temp_api_update_values(
     }
     for (size_t i = 0U; i < size; ++i) {
         temp_handler.temperatures[index + i] = values[i];
-        prv_temp_api_check_cells_value(index + i, values[i]);
     }
     return TEMP_RC_OK;
 }
@@ -208,7 +192,7 @@ enum TempReturnCode temp_api_dump_values(
     return TEMP_RC_OK;
 }
 
-union CanBmsMessages *temp_api_get_temperature_info_canlib_payload(size_t *byte_size) {
+union CanBmsMessage *temp_api_get_temperature_info_canlib_payload(size_t *byte_size) {
     enum CellboardId cellboard = identity_api_get_cellboard_id();
     uint32_t can_byte_size[] = {
         can_bms_byte_size_tsaccellboard1temperatureinfo,
@@ -222,7 +206,7 @@ union CanBmsMessages *temp_api_get_temperature_info_canlib_payload(size_t *byte_
         *byte_size = can_byte_size[cellboard];
     }
 
-    union CanBmsMessages *payload = &temp_handler.libcan_message_temperature_info;
+    union CanBmsMessage *payload = &temp_handler.libcan_message_temperature_info;
     switch (cellboard) {
         case CELLBOARD_ID_0:
             payload->tsaccellboard1temperatureinfo.average = temp_api_get_avg();
@@ -260,7 +244,7 @@ union CanBmsMessages *temp_api_get_temperature_info_canlib_payload(size_t *byte_
     return payload;
 }
 
-union CanBmsMessages *temp_api_get_temperature_canlib_payload(size_t *byte_size) {
+union CanBmsMessage *temp_api_get_temperature_canlib_payload(size_t *byte_size) {
     enum CellboardId cellboard = identity_api_get_cellboard_id();
     uint32_t can_byte_size[] = {
         can_bms_byte_size_tsaccellboard1temperature,
@@ -275,7 +259,7 @@ union CanBmsMessages *temp_api_get_temperature_canlib_payload(size_t *byte_size)
     }
 
     const cells_temp *temperature = temp_api_get_values();
-    union CanBmsMessages *message = &temp_handler.libcan_message_temperature;
+    union CanBmsMessage *message = &temp_handler.libcan_message_temperature;
     switch (cellboard) {
         case CELLBOARD_ID_0: {
             struct CanBmsTsaccellboard1temperature *payload = &message->tsaccellboard1temperature;

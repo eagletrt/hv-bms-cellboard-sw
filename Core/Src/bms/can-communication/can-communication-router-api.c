@@ -26,7 +26,7 @@ enum CanCommunicationReturnCode can_communication_router_api_receive_bms(struct 
         return CAN_COMMUNICATION_RC_INVALID_NETWORK;
     }
 
-    union CanBmsMessages message = { 0 };
+    union CanBmsMessage message = { 0 };
     if (can_bms_api_deserialize_from_id(frame->id, frame->data, &message) != 0) {
         return CAN_COMMUNICATION_RC_ERROR;
     }

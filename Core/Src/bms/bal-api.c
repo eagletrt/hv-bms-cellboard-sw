@@ -152,7 +152,7 @@ enum BalReturnCode bal_api_resume(void) {
     return BAL_OK;
 }
 
-union CanBmsMessages *bal_api_get_canlib_payload(size_t *byte_size) {
+union CanBmsMessage *bal_api_get_canlib_payload(size_t *byte_size) {
     enum CellboardId cellboard = identity_api_get_cellboard_id();
     uint32_t can_byte_size[] = {
         can_bms_byte_size_tsaccellboard1balancing,
@@ -168,7 +168,7 @@ union CanBmsMessages *bal_api_get_canlib_payload(size_t *byte_size) {
     }
 
     const uint32_t cells = bms_manager_api_get_discharge_cells();
-    union CanBmsMessages *payload = &balancing_handler.libcan_message_balancing;
+    union CanBmsMessage *payload = &balancing_handler.libcan_message_balancing;
     switch (cellboard) {
         case CELLBOARD_ID_0:
             payload->tsaccellboard1balancing.cell1 = EAGLETRT_API_BIT_GET(cells, 0U);
