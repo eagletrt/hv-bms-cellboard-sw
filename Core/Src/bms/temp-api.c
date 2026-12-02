@@ -1,9 +1,10 @@
-/**
- * @file temp-api.c
- * @date 2024-04-19
- * @author Antonio Gelain [antonio.gelain2@gmail.com]
+/*!
+ * \file temp-api.c
+ * \date 2026-11-02
+ * \author Alessandro Giustina [giustinalessandro@gmail.com]
+ * \author Antonio Gelain [antonio.gelain2@gmail.com]
  *
- * @brief Temperature measurment and control
+ * \brief Temperature measurment and control
  */
 
 #include "temp-api.h"
@@ -14,12 +15,9 @@
 #include "identity-api.h"
 #include "eagletrt-api.h"
 
-#ifdef CONF_TEMPERATURE_MODULE_ENABLE
-
-// TODO: Send discharge temperatures
 EAGLETRT_STATIC struct TempHandler temp_handler;
 
-//
+// TODO: move to interface module
 celsius prv_temp_api_volt_to_celsius(volt value) {
     constexpr volt temp_min_limit = TEMP_MIN_LIMIT_V;
     constexpr volt temp_max_limit = TEMP_MAX_LIMIT_V;
@@ -39,25 +37,6 @@ celsius prv_temp_api_volt_to_celsius(volt value) {
            (TEMP_COEFF_4 * val4) +
            (TEMP_COEFF_5 * val5) +
            (TEMP_COEFF_6 * val6);
-}
-
-celsius prv_temp_api_discharge_volt_to_celsius(volt value) {
-    constexpr volt temp_discharge_min_limit = TEMP_DISCHARGE_MIN_LIMIT_V;
-    constexpr volt temp_discharge_max_limit = TEMP_DISCHARGE_MAX_LIMIT_V;
-
-    // Value is converted in V and limited to fit the polynomial range
-    value = EAGLETRT_API_CLAMP(value, temp_discharge_min_limit, temp_discharge_max_limit);
-    const double val = value;
-    const double val2 = val * val;
-    const double val3 = val2 * val;
-    const double val4 = val2 * val2;
-    const double val5 = val4 * val;
-    return TEMP_DISCHARGE_COEFF_0 +
-           (TEMP_DISCHARGE_COEFF_1 * val) +
-           (TEMP_DISCHARGE_COEFF_2 * val2) +
-           (TEMP_DISCHARGE_COEFF_3 * val3) +
-           (TEMP_DISCHARGE_COEFF_4 * val4) +
-           (TEMP_DISCHARGE_COEFF_5 * val5);
 }
 
 enum TempReturnCode temp_api_init(const temp_set_mux_address_callback set_address, const temp_start_conversion_callback start_conversion) {
@@ -107,40 +86,6 @@ enum TempReturnCode temp_api_update_value(const size_t index, const celsius valu
     return TEMP_RC_OK;
 }
 
-enum TempReturnCode temp_api_update_values(
-    const size_t index,
-    const celsius *const values,
-    const size_t size) {
-    if (index + size > CELLBOARD_SEGMENT_TEMP_SENSOR_COUNT) {
-        return TEMP_RC_OUT_OF_BOUNDS;
-    }
-    for (size_t i = 0U; i < size; ++i) {
-        temp_handler.temperatures[index + i] = values[i];
-    }
-    return TEMP_RC_OK;
-}
-
-enum TempReturnCode temp_api_update_discharge_value(const size_t index, const volt value) {
-    if (index >= CELLBOARD_SEGMENT_DISCHARGE_TEMP_COUNT) {
-        return TEMP_RC_OUT_OF_BOUNDS;
-    }
-    temp_handler.discharge_temperatures[index] = prv_temp_api_discharge_volt_to_celsius(value);
-    return TEMP_RC_OK;
-}
-
-enum TempReturnCode temp_api_update_discharge_values(
-    const size_t index,
-    const volt *const values,
-    const size_t size) {
-    if (index + size >= CELLBOARD_SEGMENT_DISCHARGE_TEMP_COUNT) {
-        return TEMP_RC_OUT_OF_BOUNDS;
-    }
-    for (size_t i = 0U; i < size; ++i) {
-        temp_handler.discharge_temperatures[index + i] = prv_temp_api_discharge_volt_to_celsius(values[i]);
-    }
-    return TEMP_RC_OK;
-}
-
 const cells_temp *temp_api_get_values(void) {
     return &temp_handler.temperatures;
 }
@@ -171,25 +116,6 @@ celsius temp_api_get_sum(void) {
         sum += temp_handler.temperatures[i];
     }
     return sum;
-}
-
-const discharge_temp *temp_api_get_discharge_values(void) {
-    return &temp_handler.discharge_temperatures;
-}
-
-enum TempReturnCode temp_api_dump_values(
-    celsius *const out,
-    const size_t start,
-    const size_t size) {
-    if (out == NULL) {
-        return TEMP_RC_NULL_POINTER;
-    }
-    if (start >= CELLBOARD_SEGMENT_TEMP_SENSOR_COUNT ||
-        start + size >= CELLBOARD_SEGMENT_TEMP_SENSOR_COUNT) {
-        return TEMP_RC_OUT_OF_BOUNDS;
-    }
-    memcpy(out, temp_handler.temperatures + start, size * sizeof(*out));
-    return TEMP_RC_OK;
 }
 
 union CanBmsMessage *temp_api_get_temperature_info_canlib_payload(size_t *byte_size) {
@@ -728,39 +654,3 @@ union CanBmsMessage *temp_api_get_temperature_canlib_payload(size_t *byte_size) 
     }
     return message;
 }
-
-// TODO: update libcan
-// bms_cellboard_discharge_temperature_converted_t *temp_api_get_discharge_temp_canlib_payload(size_t *const byte_size) {
-//     if (byte_size != NULL) {
-//         *byte_size = sizeof(temp_handler.discharge_temp_can_payload);
-//     }
-//
-//     temp_handler.discharge_temp_can_payload.temperature_0 = temp_handler.discharge_temperatures[0U];
-//     temp_handler.discharge_temp_can_payload.temperature_1 = temp_handler.discharge_temperatures[1U];
-//     temp_handler.discharge_temp_can_payload.temperature_2 = temp_handler.discharge_temperatures[2U];
-//     temp_handler.discharge_temp_can_payload.temperature_3 = temp_handler.discharge_temperatures[3U];
-//     temp_handler.discharge_temp_can_payload.temperature_4 = temp_handler.discharge_temperatures[4U];
-//     return &temp_handler.discharge_temp_can_payload;
-// }
-
-#ifdef CONF_TEMPEATURE_STRINGS_ENABLE
-
-EAGLETRT_STATIC char *temp_module_name = "temperature";
-
-EAGLETRT_STATIC char *temp_return_code_name[] = {
-    [TEMP_RC_OK] = "ok",
-    [TEMP_RC_NULL_POINTER] = "null pointer",
-    [TEMP_RC_BUSY] = "busy",
-    [TEMP_RC_OUT_OF_BOUNDS] = "out of bounds"
-};
-
-EAGLETRT_STATIC char *temp_return_code_description[] = {
-    [TEMP_RC_OK] = "executed successfully",
-    [TEMP_RC_NULL_POINTER] = "attempt to dereference a null pointer",
-    [TEMP_RC_BUSY] = "the temperature module is busy",
-    [TEMP_RC_OUT_OF_BOUNDS] = "attempt to access an invalid memory region"
-};
-
-#endif // CONF_TEMPEATURE_STRINGS_ENABLE
-
-#endif // CONF_TEMPERATURE_MODULE_ENABLE

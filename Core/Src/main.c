@@ -42,6 +42,7 @@
 #include "eagletrt.h"
 
 #include "temp-api.h"
+#include "discharge-temp-api.h"
 #include "volt-api.h"
 #include "can-communication.h"
 #include "can-communication-router-api.h"
@@ -147,7 +148,7 @@ EAGLETRT_STATIC void demo() {
     usart_log("\r\n\r\n");
 
     // Display discharge temperatures
-    const discharge_temp *discharge_temp_values = temp_api_get_discharge_values();
+    const discharge_temp *discharge_temp_values = discharge_temp_api_get_values();
 
     usart_log("                  --- DISCHARGE TEMP VALUES ---\r\n");
     for (size_t i = 0U; i < CELLBOARD_SEGMENT_DISCHARGE_TEMP_COUNT; ++i) {

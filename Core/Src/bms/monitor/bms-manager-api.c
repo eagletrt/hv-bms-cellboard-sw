@@ -21,6 +21,7 @@
 #include "bms-monitor-fsm.h"
 #include "volt-api.h"
 #include "temp-api.h"
+#include "discharge-temp-api.h"
 
 #ifdef CONF_BMS_MANAGER_MODULE_ENABLE
 
@@ -279,7 +280,7 @@ enum BmsManagerReturnCode bms_manager_api_read_temperatures(const enum BmsManage
     const size_t off = ltc * LTC6811_1_REG_AUX_COUNT;
     for (size_t i = 0U; i < temp_size; ++i) {
         volt value = BMS_MANAGER_RAW_GPIO_VALUE_TO_VOLT(temp[off + i]);
-        temp_api_update_discharge_value(index + i, value);
+        discharge_temp_api_update_value(index + i, value);
     }
     return BMS_MANAGER_RC_OK;
 }

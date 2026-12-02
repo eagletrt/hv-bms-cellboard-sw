@@ -238,7 +238,7 @@ void prv_tasks_send_error(void) {
 // /** \brief Send the discharge resistors temperature via CAN */
 // void _tasks_send_discharge_temperatures(void) {
 //     size_t byte_size = 0U;
-//     const uint8_t *const payload = (const uint8_t *const)temp_api_get_discharge_temp_canlib_payload(&byte_size);
+//     const uint8_t *const payload = (const uint8_t *const)discharge_temp_api_get_canlib_payload(&byte_size);
 //     can_comm_tx_add(
 //         BMS_CELLBOARD_DISCHARGE_TEMPERATURE_INDEX,
 //         CAN_FRAME_TYPE_DATA,

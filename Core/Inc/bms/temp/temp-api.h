@@ -12,8 +12,6 @@
 
 #include "temp.h"
 
-#ifdef CONF_TEMPERATURE_MODULE_ENABLE
-
 /*!
  * \brief Initialize the temperature module
  *
@@ -55,47 +53,6 @@ enum TempReturnCode temp_api_notify_conversion_complete(const volt *values, size
 enum TempReturnCode temp_api_update_value(size_t index, celsius value);
 
 /*!
- * \brief Update multiple temperature values
- *
- * \param index The index of the value to update
- * \param values A pointer to the array of temperatures values to copy
- * \param size The number of elements to copy
- *
- * \retval TEMP_RC_OUT_OF_BOUNDS if the index is greater than the total number of values
- * \retval TEMP_RC_OK otherwise
- */
-enum TempReturnCode temp_api_update_values(
-    size_t index,
-    const celsius *values,
-    size_t size);
-
-/*!
- * \brief Update a single temperature value of the discharge resistors
- *
- * \param index The index of the value to update
- * \param value The value read from the ADC in V
- *
- * \retval TEMP_RC_OUT_OF_BOUNDS if the index is greater than the total number of values
- * \retval TEMP_RC_OK otherwise
- */
-enum TempReturnCode temp_api_update_discharge_value(size_t index, volt value);
-
-/*!
- * \brief Update multiple temperature values of the discharge resistors
- *
- * \param index The index of the value to update
- * \param values A pointer to the array of ADC voltage values to copy in V
- * \param size The number of elements to copy
- *
- * \retval TEMP_RC_OUT_OF_BOUNDS if the index is greater than the total number of values
- * \retval TEMP_RC_OK otherwise
- */
-enum TempReturnCode temp_api_update_discharge_values(
-    size_t index,
-    const volt *values,
-    size_t size);
-
-/*!
  * \brief Get a pointer to the array where the temperature values are stored
  *
  * \returns cells_temp* The pointer to the array
@@ -131,31 +88,6 @@ celsius temp_api_get_sum(void);
 celsius temp_api_get_avg(void);
 
 /*!
- * \brief Get a pointer to the array where the discharge temperature values are stored
- *
- * \returns raw_temp_t* The pointer to the array
- */
-const discharge_temp *temp_api_get_discharge_values(void);
-
-/*!
- * \brief Copy a list of adjacent temperatures
- *
- * \attention The out array should be large enough to store the required data
- *
- * \param out The array where the temperatures values are copied into
- * \param start The index of the first element to copy
- * \param size The number of element that should be copied
- *
- * \retval TEMP_RC_NULL_POINTER if NULL is passed as parameter
- * \retval TEMP_RC_OUT_OF_BOUNDS if the required range exceeds the maximum number of temperatures
- * \retval TEMP_RC_OK otherwise
- */
-enum TempReturnCode temp_api_dump_values(
-    celsius *out,
-    size_t start,
-    size_t size);
-
-/*!
  * \brief Get a pointer to the CAN payload of the cells temperatures
  *
  * \param byte_size[out] A pointer where the size of the payload in bytes is stored (can be NULL)
@@ -172,29 +104,5 @@ union CanBmsMessage *temp_api_get_temperature_canlib_payload(size_t *byte_size);
  * \returns Pointer of the payload
  */
 union CanBmsMessage *temp_api_get_temperature_info_canlib_payload(size_t *byte_size);
-
-// TODO: update libcan
-// /*!
-//  * \brief Get a pointer to the CAN payload of the discharge resistors temperature
-//  *
-//  * \param byte_size[out] A pointer where the size of the payload in bytes is stored (can be NULL)
-//  *
-//  * \returns bms_cellboard_discharge_temperature_converted_t* A pointer to the payload
-//  */
-// bms_cellboard_discharge_temperature_converted_t *temp_api_get_discharge_temp_canlib_payload(size_t *byte_size);
-
-#else // CONF_TEMPERATURE_MODULE_ENABLE
-
-#define temp_api_init() (TEMP_RC_OK)
-#define temp_api_update_value(index, value) (TEMP_RC_OK)
-#define temp_api_update_values(index, values, size) (TEMP_RC_OK)
-#define temp_api_update_discharge_value(index, value) (TEMP_RC_OK)
-#define temp_api_update_discharge_values(index, values, size) (TEMP_RC_OK)
-#define temp_api_get_values() (NULL)
-#define temp_api_dump_values(out, start, size) (TEMP_RC_OK)
-#define temp_api_get_cells_temp_canlib_payload(byte_size) (NULL)
-#define temp_api_get_discharge_temp_canlib_payload(byte_size) (NULL)
-
-#endif // CONF_TEMPERATURE_MODULE_ENABLE
 
 #endif // TEMP_API_H

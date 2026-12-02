@@ -14,6 +14,7 @@
 #include "timebase.h"
 #include "bal-api.h"
 #include "temp-api.h"
+#include "discharge-temp-api.h"
 #include "programmer-api.h"
 #include "led-api.h"
 #include "volt-api.h"
@@ -45,6 +46,7 @@ enum PostReturnCode prv_post_api_modules_init(const struct PostInitData *const d
     (void)bms_manager_api_init(data->spi_send, data->spi_send_receive);
     (void)volt_api_init();
     (void)temp_api_init(data->gpio_set_address, data->adc_start);
+    (void)discharge_temp_api_init();
     (void)can_communication_api_init(data->can_networks);
     (void)bal_api_init();
     (void)programmer_api_init(data->system_reset);
