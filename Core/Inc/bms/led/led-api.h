@@ -13,8 +13,6 @@
 #include "led.h"
 #include "eagletrt-api.h"
 
-#ifdef CONF_LED_MODULE_ENABLE
-
 /*!
  * \brief Initialize the internal LED handler
  *
@@ -44,13 +42,5 @@ void led_api_set_enable(bool enabled);
  * \retval LED_RC_OK otherwise
  */
 enum LedReturnCode led_api_routine(milliseconds_t time);
-
-#else // CONF_LED_MODULE_ENABLE
-
-#define led_api_init(set, toggle) (LED_RC_OK)
-#define led_api_set_enable(enabled) EAGLETRT_API_NOP()
-#define led_api_routine(time) (LED_RC_OK)
-
-#endif // CONF_LED_MODULE_ENABLE
 
 #endif // LED_API_H

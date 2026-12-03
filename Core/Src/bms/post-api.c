@@ -20,8 +20,6 @@
 #include "volt-api.h"
 #include "can-communication-api.h"
 
-#ifdef CONF_POST_MODULE_ENABLE
-
 /*!
  * \brief Initialize all the cellboard modules
  *
@@ -83,25 +81,3 @@ enum PostReturnCode post_api_run(const struct PostInitData data) {
 
     return post_code;
 }
-
-#ifdef CONF_POST_STRINGS_ENABLE
-
-EAGLETRT_STATIC char *post_module_name = "post";
-
-EAGLETRT_STATIC char *post_return_code_name[] = {
-    [POST_RC_OK] = "ok",
-    [POST_RC_UNINITIALIZED] = "uninitialized",
-    [POST_RC_INVALID_CELLBOARD_ID] = "invalid cellboard id",
-    [POST_RC_NULL_POINTER] = "null pointer"
-};
-
-EAGLETRT_STATIC char *post_return_code_description[] = {
-    [POST_RC_OK] = "executed successfully",
-    [POST_RC_UNINITIALIZED] = "a module has not been initialized correctly",
-    [POST_RC_INVALID_CELLBOARD_ID] = "the given id does not correspond to any valid cellboard identifier",
-    [POST_RC_NULL_POINTER] = "attempt to dereference a null pointer"
-};
-
-#endif // CONF_POST_STRINGS_ENABLE
-
-#endif // CONF_POST_MODULE_ENABLE

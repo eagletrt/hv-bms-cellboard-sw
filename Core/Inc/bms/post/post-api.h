@@ -8,12 +8,10 @@
  * peripheral is working correctly
  */
 
-#ifndef POST_API_H
-#define POST_API_H
-
 #include "post.h"
 
-#ifdef CONF_POST_MODULE_ENABLE
+#ifndef POST_API_H
+#define POST_API_H
 
 /*!
  * \brief Run the power-on self test
@@ -30,10 +28,4 @@
  */
 enum PostReturnCode post_api_run(struct PostInitData data);
 
-#else // CONF_POST_MODULE_ENABLE
-
-#define post_api_run(data) (POST_RC_OK)
-
-#endif // CONF_POST_MODULE_ENABLE
-
-#endif // POST_API_H
+#endif //POST_API_H

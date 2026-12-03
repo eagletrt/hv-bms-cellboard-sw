@@ -13,8 +13,6 @@
 #include <string.h>
 #include "eagletrt.h"
 
-#ifdef CONF_IDENTITY_MODULE_ENABLE
-
 EAGLETRT_STATIC struct IdentityHandler identity_handler;
 
 enum IdentityReturnCode identity_api_init(const enum CellboardId cellboard_id) {
@@ -55,11 +53,3 @@ seconds identity_api_get_build_time(void) {
 //     }
 //     return &identity_handler.version_can_payload;
 // }
-
-#ifdef CONF_IDENTITY_STRINGS_ENABLE
-
-EAGLETRT_STATIC char *identity_module_name = "identity";
-
-#endif // CONF_IDENTITY_STRINGS_ENABLE
-
-#endif // CONF_IDENTITY_MODULE_ENABLE

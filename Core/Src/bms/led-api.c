@@ -12,8 +12,6 @@
 #include "identity-api.h"
 #include "blinky-api.h"
 
-#ifdef CONF_LED_MODULE_ENABLE
-
 EAGLETRT_STATIC struct LedHandler led_handler;
 
 enum LedReturnCode led_api_init(const led_set_state_callback set, const led_toggle_state_callback toggle) {
@@ -54,21 +52,3 @@ enum LedReturnCode led_api_routine(const milliseconds_t time) {
     led_handler.set(state);
     return LED_RC_OK;
 }
-
-#ifdef CONF_LED_STRINGS_ENABLE
-
-EAGLETRT_STATIC char *led_module_name = "led";
-
-EAGLETRT_STATIC char *led_return_code_name[] = {
-    [LED_RC_OK] = "ok",
-    [LED_RC_NULL_POINTER] = "null pointer"
-};
-
-EAGLETRT_STATIC char *led_return_code_description[] = {
-    [LED_RC_OK] = "executed succesfully",
-    [LED_RC_NULL_POINTER] = "attempt to dereference a NULL pointer"
-};
-
-#endif // CONF_LED_STRINGS_ENABLE
-
-#endif // CONF_LED_MODULE_ENABLE
