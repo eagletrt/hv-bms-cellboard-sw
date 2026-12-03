@@ -23,7 +23,7 @@
 /* USER CODE BEGIN 0 */
 
 #include "eagletrt.h"
-#include "temp-api.h"
+#include "sensing-api.h"
 
 /* USER CODE END 0 */
 
@@ -189,7 +189,7 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc) {
         for (size_t i = 0U; i < ADC_DMA_CHANNEL_COUNT; ++i) {
             data[i] = CELLBOARD_ADC_RAW_VALUE_TO_VOLT(dma_data[i], ADC_VREF, ADC_RESOLUTION);
         }
-        (void)temp_api_notify_conversion_complete(data, ADC_DMA_CHANNEL_COUNT);
+        (void)sensing_api_notify_conversion_complete(data, ADC_DMA_CHANNEL_COUNT);
     }
 }
 

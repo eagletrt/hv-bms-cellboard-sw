@@ -19,6 +19,7 @@
 #include "bal-api.h"
 #include "volt-api.h"
 #include "temp-api.h"
+#include "sensing-api.h"
 #include "cellboard-def.h"
 #include "identity-api.h"
 #include "timebase.h"
@@ -248,7 +249,7 @@ void prv_tasks_send_error(void) {
 
 /** \brief Start the temperatures conversion */
 void prv_tasks_read_temperatures(void) {
-    temp_api_start_conversion();
+    (void)sensing_api_start_conversion();
 }
 
 /** \brief Run the bms manager procedures */
