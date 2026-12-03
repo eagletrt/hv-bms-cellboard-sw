@@ -12,7 +12,6 @@
 
 #include <stddef.h>
 
-#include "cellboard-conf.h"
 #include "cellboard-def.h"
 
 #include "volt.h"
@@ -87,23 +86,5 @@ volt volt_api_get_sum(void);
  * \returns bit_flag32 The bitmask of cells
  */
 bit_flag32 volt_api_select_values_above_target(volt target);
-
-/*!
- * \brief Get a pointer to the CAN payload of the cells voltage info
- *
- * \param byte_size[out] A pointer where the size of the payload in bytes is stored (can be NULL)
- *
- * \returns Pointer of the payload
- */
-union CanBmsMessage *volt_api_get_voltage_info_canlib_payload(size_t *byte_size);
-
-/*!
- * \brief Get a pointer to the CAN payload of the cells voltages
- *
- * \param byte_size[out] A pointer where the size of the payload in bytes is stored (can be NULL)
- *
- * \returns Pointer of the payload
- */
-union CanBmsMessage *volt_api_get_voltage_canlib_payload(size_t *byte_size);
 
 #endif // VOLT_API_H

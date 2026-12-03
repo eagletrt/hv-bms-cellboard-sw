@@ -14,8 +14,6 @@
 
 #include "cellboard-def.h"
 
-#include "can-bms.h"
-
 /*!
  * \brief Type definition for the array of cells voltages
  *
@@ -39,9 +37,6 @@ enum VoltReturnCode {
  */
 struct VoltHandler {
     cells_volt voltages; /*<! The array of cells voltages in V */
-
-    union CanBmsMessage libcan_message_voltage;      /*<! The canlib payload of the cells voltages */
-    union CanBmsMessage libcan_message_voltage_info; /*<! The canlib payload of the cells voltage info */
 };
 
 #endif // VOLT_H
