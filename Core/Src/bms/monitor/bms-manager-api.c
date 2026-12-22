@@ -23,8 +23,6 @@
 #include "temp-api.h"
 #include "discharge-temp-api.h"
 
-#ifdef CONF_BMS_MANAGER_MODULE_ENABLE
-
 EAGLETRT_STATIC struct BmsManagerHandler bms_handler;
 
 /*!
@@ -65,12 +63,16 @@ enum BmsManagerReturnCode bms_manager_api_init(const bms_manager_send_callback_t
         bms_handler.requested_config[i].GPIO = gpio_default;
         bms_handler.requested_config[i].REFON = refon_default;
     }
+
+    // Initialize the FSM that runs the BMS monitor operations
+    if (bms_monitor_fsm_init() != FSM_RC_OK) {
+        return BMS_MANAGER_RC_ERROR;
+    }
     return BMS_MANAGER_RC_OK;
 }
 
 enum BmsManagerReturnCode bms_manager_api_routine(void) {
-    EAGLETRT_STATIC bms_monitor_fsm_state_t state = BMS_MONITOR_FSM_STATE_INIT;
-    state = bms_monitor_fsm_run_state(state, NULL);
+    EAGLETRT_API_UNUSED(bms_monitor_fsm_routine());
     return BMS_MANAGER_RC_OK;
 }
 
@@ -396,68 +398,3 @@ bit_flag32 bms_manager_api_get_discharge_cells(void) {
     }
     return cells;
 }
-
-#ifdef CONF_BMS_STRINGS_MODULE_ENABLE
-
-EAGLETRT_STATIC char *bms_manager_module_name = "bms manager";
-
-EAGLETRT_STATIC char *bms_manager_return_code_name[] = {
-    [BMS_MANAGER_RC_OK] = "ok",
-    [BMS_MANAGER_RC_NULL_POINTER] = "null pointer",
-    [BMS_MANAGER_RC_ENCODE_ERROR] = "encode error",
-    [BMS_MANAGER_RC_DECODE_ERROR] = "decode error",
-    [BMS_MANAGER_RC_OPEN_WIRE] = "open wire",
-    [BMS_MANAGER_RC_BUSY] = "busy",
-    [BMS_MANAGER_RC_COMMUNICATION_ERROR] = "communication error",
-    [BMS_MANAGER_RC_ERROR] = "error"
-};
-
-EAGLETRT_STATIC char *bms_manager_return_code_description[] = {
-    [BMS_MANAGER_RC_OK] = "executed succesfully",
-    [BMS_MANAGER_RC_NULL_POINTER] = "attempt to dereference a null pointer",
-    [BMS_MANAGER_RC_ENCODE_ERROR] = "error while encoding of data",
-    [BMS_MANAGER_RC_DECODE_ERROR] = "error while decoding of data",
-    [BMS_MANAGER_RC_OPEN_WIRE] = "open wire detected",
-    [BMS_MANAGER_RC_BUSY] = "the manager or peripheral are busy",
-    [BMS_MANAGER_RC_COMMUNICATION_ERROR] = "error during data transmission or reception",
-    [BMS_MANAGER_RC_ERROR] = "unknown error"
-};
-
-int bms_manager_api_get_config_string(
-    const Ltc68111Cfgr config,
-    char *const out,
-    const size_t size) {
-    const char *const fmt =
-        "adcopt: %3hu\r\n"
-        "dten:   %3hu\r\n"
-        "refon:  %3hu\r\n"
-        "gpio: 0x%03hx\r\n"
-        "vuv:  0x%03hx\r\n"
-        "vov:  0x%03hx\r\n"
-        "dcc:  0x%03hx\r\n"
-        "dcto:   %3hu\r\n";
-    return snprintf(
-        out, size, fmt, config.ADCOPT, config.DTEN, config.REFON, config.GPIO, config.VUV, config.VOV, config.DCC, config.DCTO);
-}
-
-int bms_manager_api_get_requested_config_string(
-    const size_t ltc,
-    char *const out,
-    size_t size) {
-    if (ltc >= CELLBOARD_SEGMENT_LTC_COUNT)
-        return 0;
-    return bms_manager_api_get_config_string(bms_handler.requested_config[ltc], out, size);
-}
-
-int bms_manager_api_get_actual_config_string(
-    const size_t ltc,
-    char *const out,
-    const size_t size) {
-    if (ltc >= CELLBOARD_SEGMENT_LTC_COUNT)
-        return 0;
-    return bms_manager_api_get_config_string(bms_handler.actual_config[ltc], out, size);
-}
-
-#endif // CONF_BMS_STRINGS_MODULE_ENABLE
-
-#endif // CONF_BMS_MANAGER_MODULE_ENABLE

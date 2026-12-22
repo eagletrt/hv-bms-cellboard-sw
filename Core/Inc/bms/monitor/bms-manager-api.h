@@ -23,6 +23,7 @@
  * \param send_receive A pointer to the callback used to send and receive data via SPI
  *
  * \retval BMS_MANAGER_RC_NULL_POINTER if the send/receive callback pointer is NULL
+ * \retval BMS_MANAGER_RC_ERROR if the BMS monitor FSM could not be initialized
  * \retval BMS_MANAGER_RC_OK if the handler is initialized correctly
  */
 enum BmsManagerReturnCode bms_manager_api_init(bms_manager_send_callback_t send, bms_manager_send_receive_callback_t send_receive);
