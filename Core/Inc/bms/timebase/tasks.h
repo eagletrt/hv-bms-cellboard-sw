@@ -42,15 +42,8 @@
  * \param exec A pointer to the task function callback
  * \param enabled A boolean indicating if the task is enabled or not
  */
-#define TASKS_X_LIST                                                                                                             \
-    TASKS_X(SEND_BALANCING_STATUS, true, 10U, can_bms_cycle_time_tsaccellboard1balancing, prv_tasks_send_balancing_status)       \
-    TASKS_X(SEND_STATUS, true, 10U, can_bms_cycle_time_tsaccellboard1fsm, prv_tasks_send_status)                                 \
-    TASKS_X(SEND_VOLTAGE, true, 10U, can_bms_cycle_time_tsaccellboard1voltage, prv_tasks_send_voltage)                           \
-    TASKS_X(SEND_TEMPERATURE, true, 10U, can_bms_cycle_time_tsaccellboard1temperature, prv_tasks_send_temperature)               \
-    TASKS_X(SEND_TEMPERATURE_INFO, true, 10U, can_bms_cycle_time_tsaccellboard1temperatureinfo, prv_tasks_send_temperature_info) \
-    TASKS_X(SEND_VOLTAGE_INFO, true, 10U, can_bms_cycle_time_tsaccellboard1voltageinfo, prv_tasks_send_voltage_info)             \
-    TASKS_X(SEND_ERRORS, true, 5U, can_bms_cycle_time_tsaccellboard1error, prv_tasks_send_error)                                 \
-    TASKS_X(READ_TEMPERATURES, true, 0U, 10U, prv_tasks_read_temperatures)                                                       \
+#define TASKS_X_LIST                                                       \
+    TASKS_X(READ_TEMPERATURES, true, 0U, 10U, prv_tasks_read_temperatures) \
     TASKS_X(RUN_BMS_MANAGER, true, 0U, 2U, prv_tasks_run_bms_manager)
 
 /*! \brief Convert a task name to the corresponding TasksId name */

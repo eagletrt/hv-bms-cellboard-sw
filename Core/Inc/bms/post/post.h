@@ -17,6 +17,7 @@
 #include "bms-manager.h"
 #include "led.h"
 #include "sensing.h"
+#include "serializer-tasks-api.h"
 
 /*!
  * \brief Return code for the post module functions
@@ -37,6 +38,7 @@ struct PostInitData {
 
     enum CellboardId id;                                  /*!< The current cellboard index */
     system_reset_callback system_reset;                   /*!< A pointer to a function that resets the microcontroller */
+    task_tick_callback get_tick;                          /*!< A pointer to a function that returns the current tick in ms */
     interrupt_critical_section_enter_t cs_enter;          /*!< A pointer to a function that enters an interrupt critical section */
     interrupt_critical_section_exit_t cs_exit;            /*!< A pointer to a function that exits an interrupt critical section */
     bms_manager_send_callback_t spi_send;                 /*!< A pointer to a function that can send data via the SPI peripheral */
