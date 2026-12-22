@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "bms-manager-api.h"
+#include "bms-manager.h"
 #include "eagletrt-api.h"
 #include "eagletrt-fsm-api.h"
 
@@ -50,6 +51,23 @@ const char *const bms_monitor_fsm_state_names[BMS_MONITOR_FSM_STATE_COUNT] = {
     [BMS_MONITOR_FSM_STATE_READ_OPEN_WIRE_PUD_D] = "read_open_wire_pud_d"
 };
 
+EAGLETRT_STATIC bool prv_bms_monitor_report_error(enum BmsManagerReturnCode r_code) {
+
+    if (r_code == BMS_MANAGER_RC_OK) {
+        return true;
+    }
+    if (r_code >= BMS_MANAGER_RC_COUNT) {
+        return false;
+    }
+
+    // The counter stops at the maximum value instead of wrapping back to 0
+    if (bms_monitor_handler.ltc_errors[r_code] < UINT16_MAX) {
+        bms_monitor_handler.ltc_errors[r_code]++;
+    }
+
+    return false;
+}
+
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_init(void *data) {
     EAGLETRT_API_UNUSED(data);
 }
@@ -57,49 +75,49 @@ EAGLETRT_STATIC void prv_bms_monitor_fsm_do_init(void *data) {
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_volt_conversion(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_start_volt_conversion();
+    (void)prv_bms_monitor_report_error(bms_manager_api_start_volt_conversion());
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_volt_write_configuration(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_write_configuration();
+    (void)prv_bms_monitor_report_error(bms_manager_api_write_configuration());
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_volt_read_configuration(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_configuration();
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_configuration());
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_volt_a(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_volt_b(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_volt_c(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_volt_d(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_temp_conversion(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_start_temp_conversion();
+    (void)prv_bms_monitor_report_error(bms_manager_api_start_temp_conversion());
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_temp_write_configuration(void *data) {
@@ -116,115 +134,115 @@ EAGLETRT_STATIC void prv_bms_monitor_fsm_do_temp_read_configuration(void *data) 
     // (void)bms_manager_read_configuration();
 
     // Poll is needed otherwise the SPI peripheral turns off
-    (void)bms_manager_api_poll_conversion_status();
+    (void)prv_bms_monitor_report_error(bms_manager_api_poll_conversion_status());
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_temp_a(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_temperatures(BMS_MANAGER_TEMPERATURE_REGISTER_A);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_temperatures(BMS_MANAGER_TEMPERATURE_REGISTER_A));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_temp_b(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_temperatures(BMS_MANAGER_TEMPERATURE_REGISTER_B);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_temperatures(BMS_MANAGER_TEMPERATURE_REGISTER_B));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_open_wire_pup_conversion_first(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_start_open_wire_conversion(BMS_MANAGER_OPEN_WIRE_OPERATION_PUP);
+    (void)prv_bms_monitor_report_error(bms_manager_api_start_open_wire_conversion(BMS_MANAGER_OPEN_WIRE_OPERATION_PUP));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_open_wire_pup_write_configuration(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_write_configuration();
+    (void)prv_bms_monitor_report_error(bms_manager_api_write_configuration());
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_open_wire_pup_conversion_second(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_start_open_wire_conversion(BMS_MANAGER_OPEN_WIRE_OPERATION_PUP);
+    (void)prv_bms_monitor_report_error(bms_manager_api_start_open_wire_conversion(BMS_MANAGER_OPEN_WIRE_OPERATION_PUP));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_open_wire_pup_read_configuration(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_configuration();
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_configuration());
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pup_a(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pup_b(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pup_c(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pup_d(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_open_wire_pud_conversion_first(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_start_open_wire_conversion(BMS_MANAGER_OPEN_WIRE_OPERATION_PUD);
+    (void)prv_bms_monitor_report_error(bms_manager_api_start_open_wire_conversion(BMS_MANAGER_OPEN_WIRE_OPERATION_PUD));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_open_wire_pud_write_configuration(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_write_configuration();
+    (void)prv_bms_monitor_report_error(bms_manager_api_write_configuration());
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_open_wire_pud_conversion_second(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_start_open_wire_conversion(BMS_MANAGER_OPEN_WIRE_OPERATION_PUD);
+    (void)prv_bms_monitor_report_error(bms_manager_api_start_open_wire_conversion(BMS_MANAGER_OPEN_WIRE_OPERATION_PUD));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_open_wire_pud_read_configuration(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_configuration();
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_configuration());
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pud_a(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pud_b(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pud_c(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD));
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pud_d(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD);
+    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD));
 }
 
 /*! \brief Transition function called at the end of every complete cycle of reads */
@@ -301,4 +319,11 @@ enum FSMReturnCode bms_monitor_fsm_routine(void) {
 
 enum BmsMonitorFsmState bms_monitor_fsm_get_state(void) {
     return bms_monitor_handler.fsm_state;
+}
+
+uint16_t bms_monitor_fsm_get_error_count(const enum BmsManagerReturnCode code) {
+    if (code >= BMS_MANAGER_RC_COUNT) {
+        return 0U;
+    }
+    return bms_monitor_handler.ltc_errors[code];
 }

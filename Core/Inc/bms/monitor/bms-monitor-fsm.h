@@ -11,15 +11,11 @@
 #define BMS_MONITOR_FSM_H
 
 #include <stdint.h>
-#include <stdlib.h>
 #include <stdbool.h>
 
+#include "bms-manager.h"
 #include "cellboard-def.h"
-#include "cellboard-conf.h"
-#include "eagletrt-api.h"
 #include "eagletrt-fsm.h"
-
-#include "bms-manager-api.h"
 
 /*!
  * \brief List of states
@@ -69,8 +65,9 @@ extern const char *const bms_monitor_fsm_state_names[BMS_MONITOR_FSM_STATE_COUNT
  * \attention This structure should not be used outside of this module
  */
 struct BmsMonitorFsmHandler {
-    struct FSMHandler fsm;             /*!< The libfsm handler */
-    enum BmsMonitorFsmState fsm_state; /*!< The last executed state of the FSM */
+    struct FSMHandler fsm;                     /*!< The libfsm handler */
+    enum BmsMonitorFsmState fsm_state;         /*!< The last executed state of the FSM */
+    uint16_t ltc_errors[BMS_MANAGER_RC_COUNT]; /*!< The errors of the LTCs */
 };
 
 /*!
@@ -101,5 +98,16 @@ enum FSMReturnCode bms_monitor_fsm_routine(void);
  * \returns enum BmsMonitorFsmState The FSM status
  */
 enum BmsMonitorFsmState bms_monitor_fsm_get_state(void);
+
+/*!
+ * \brief Get how many times an error was returned by the BMS manager since the initialization
+ *
+ * \details The count stops at UINT16_MAX and is reset only by bms_monitor_fsm_init
+ *
+ * \param code The error to get the count of
+ *
+ * \returns uint16_t The number of errors, 0 if the code is BMS_MANAGER_RC_OK or is not valid
+ */
+uint16_t bms_monitor_fsm_get_error_count(enum BmsManagerReturnCode code);
 
 #endif // BMS_MONITOR_FSM_H

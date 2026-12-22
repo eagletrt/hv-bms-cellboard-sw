@@ -93,7 +93,8 @@ enum BmsManagerReturnCode {
     BMS_MANAGER_RC_COMMUNICATION_ERROR, /*!< Communiction error with the LTCs */
     BMS_MANAGER_RC_CONVERSION_ERROR,    /*!< The LTCs registers do not contain the result of a conversion */
     BMS_MANAGER_RC_CONFIGURATION_ERROR, /*!< The configuration of the LTCs does not match the last one sent */
-    BMS_MANAGER_RC_ERROR                /*!< Generic error with unkown cause */
+    BMS_MANAGER_RC_ERROR,               /*!< Generic error with unkown cause */
+    BMS_MANAGER_RC_COUNT                /*!< Number of return codes */
 };
 
 /*! \brief List of voltage registers */
