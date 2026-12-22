@@ -28,6 +28,7 @@
 
 #include "can-communication.h"
 #include "can-communication-api.h"
+#include "cellboard-faults-api.h"
 #include "stm32g4xx_hal_fdcan.h"
 #include "usart.h"
 
@@ -96,6 +97,7 @@ void MX_FDCAN1_Init(void) {
     HAL_FDCAN_ConfigFilter(&HCAN_BMS, &f1);
     HAL_FDCAN_ConfigFilter(&HCAN_BMS, &f2);
     HAL_FDCAN_ActivateNotification(&HCAN_BMS, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0U);
+    HAL_FDCAN_ActivateNotification(&HCAN_BMS, FDCAN_IT_BUS_OFF, 0U);
 
     // FDCAN_FilterTypeDef f2 = {
     //     .IdType = FDCAN_STANDARD_ID,
@@ -245,8 +247,34 @@ EAGLETRT_STATIC enum CanCommunicationReturnCode prv_fdcan_send_to_hardware(enum 
     return CAN_COMMUNICATION_RC_OK;
 }
 
+/*!
+ * \brief Update the CAN communication fault with the result of a transmission
+ *
+ * \details The fault is set after FDCAN_MAX_TRANSMISSION_ERRORS consecutive failed transmissions
+ * and it is reset by the first successful one
+ *
+ * \param[in] code The result of the transmission, invalid frames are ignored
+ */
+EAGLETRT_STATIC void prv_fdcan_update_fault(const enum CanCommunicationReturnCode code) {
+    static uint8_t errors = 0U;
+
+    if (code == CAN_COMMUNICATION_RC_OK) {
+        errors = 0U;
+        EAGLETRT_API_UNUSED(cellboard_faults_api_reset(CELLBOARD_FAULTS_CAN_COMMUNICATION));
+    } else if (code == CAN_COMMUNICATION_RC_TRANSMISSION_ERROR) {
+        if (errors < FDCAN_MAX_TRANSMISSION_ERRORS) {
+            ++errors;
+        }
+        if (errors >= FDCAN_MAX_TRANSMISSION_ERRORS) {
+            EAGLETRT_API_UNUSED(cellboard_faults_api_set(CELLBOARD_FAULTS_CAN_COMMUNICATION));
+        }
+    }
+}
+
 enum CanCommunicationReturnCode fdcan_send_bms(const struct CanCommunicationFrame *frame) {
-    return prv_fdcan_send_to_hardware(CAN_COMMUNICATION_NETWORK_BMS, frame);
+    const enum CanCommunicationReturnCode code = prv_fdcan_send_to_hardware(CAN_COMMUNICATION_NETWORK_BMS, frame);
+    prv_fdcan_update_fault(code);
+    return code;
 }
 
 // TODO: Return and check errors
@@ -277,6 +305,31 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 void HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo1ITs) {
     UNUSED(hfdcan);
     UNUSED(RxFifo1ITs);
+}
+
+/*!
+ * \brief Callback executed when the error status of the peripheral changes, used to recover from the bus-off
+ *
+ * \details The peripheral stops itself when it goes bus-off and it has no automatic recovery. Once
+ * it is restarted it waits for the bus to be idle before sending again, as required by the CAN protocol
+ *
+ * \param[in] hfdcan The handler of the peripheral
+ * \param[in] ErrorStatusITs The error status interrupts that were triggered
+ */
+void HAL_FDCAN_ErrorStatusCallback(FDCAN_HandleTypeDef *hfdcan, uint32_t ErrorStatusITs) {
+    if (hfdcan->Instance != HCAN_BMS.Instance) {
+        return;
+    }
+    if ((ErrorStatusITs & FDCAN_IT_BUS_OFF) == RESET) {
+        return;
+    }
+
+    // The interrupt is triggered both when the bus-off starts and when it ends
+    FDCAN_ProtocolStatusTypeDef status = { 0 };
+    HAL_FDCAN_GetProtocolStatus(hfdcan, &status);
+    if (status.BusOff != 0U) {
+        CLEAR_BIT(hfdcan->Instance->CCCR, FDCAN_CCCR_INIT);
+    }
 }
 
 /* USER CODE END 1 */

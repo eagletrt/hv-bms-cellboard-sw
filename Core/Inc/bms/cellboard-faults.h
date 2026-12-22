@@ -5,7 +5,7 @@
  *
  * \brief Data types and structures for the cellboard faults
  *
- * \details A fault is set by the module that detects it and it is never cleared
+ * \details A fault is set and reset only by the module that detects it
  */
 
 #ifndef CELLBOARD_FAULTS_H
@@ -16,6 +16,16 @@
 
 #include "cellboard-def.h"
 
+/*!
+ * \brief Return code for the cellboard faults module functions
+ */
+enum CellboardFaultsReturnCode {
+    CELLBOARD_FAULTS_RC_OK,            /*!< Function executed successfully */
+    CELLBOARD_FAULTS_RC_INVALID_FAULT, /*!< The given fault does not exist */
+};
+
+// TODO: Set LTC_CONFIGURATION, STALE_VOLTAGES and STALE_DISCHARGE_TEMPERATURES in the timeout callbacks of the BMS monitor
+// TODO: Set WATCHDOGS in the shared watchdogs pool when a watchdog cannot be started or restarted
 enum CellboardFault {
 
     CELLBOARD_FAULTS_POST_FAILED,                  /*!< The Power-On Self Test failed */

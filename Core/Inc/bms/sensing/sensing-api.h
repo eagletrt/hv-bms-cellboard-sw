@@ -25,6 +25,9 @@ enum SensingReturnCode sensing_api_init(sensing_set_mux_address_callback set_add
 /*!
  * \brief Select the next multiplexer address and start the ADC conversion
  *
+ * \details Sets the stale cell temperatures fault if the ADC is still busy for SENSING_MAX_BUSY_COUNT
+ * consecutive calls, and resets it once the conversion is completed
+ *
  * \retval SENSING_RC_OK if the conversion is started successfully
  * \retval SENSING_RC_BUSY if the module is already busy making a conversion
  */

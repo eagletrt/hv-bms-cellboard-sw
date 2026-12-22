@@ -44,6 +44,13 @@
 /*! \} */
 
 /*!
+ * \brief Number of consecutive times the ADC can be found still busy before the temperatures are considered stale
+ *
+ * \details A conversion is requested every 10 ms, so this corresponds to 100 ms without a completed conversion
+ */
+#define SENSING_MAX_BUSY_COUNT (10U)
+
+/*!
  * \brief Type definition for a function callback that sets the muliplexer address
  *
  * \param address The address to set
@@ -71,8 +78,9 @@ struct SensingHandler {
     sensing_set_mux_address_callback set_address;       /*!< A pointer to the function callback used to set the multiplexer address */
     sensing_start_conversion_callback start_conversion; /*!< A pointer to the function callback used to start the ADC conversion */
 
-    bool busy;       /*!< Flag that is true if the ADC is busy making conversions */
-    uint8_t address; /*!< The current address of the multiplexer */
+    bool busy;          /*!< Flag that is true if the ADC is busy making conversions */
+    uint8_t busy_count; /*!< Number of consecutive times a conversion was requested while the ADC was busy */
+    uint8_t address;    /*!< The current address of the multiplexer */
 };
 
 #endif // SENSING_H

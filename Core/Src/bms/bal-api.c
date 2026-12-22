@@ -110,6 +110,7 @@ enum BalReturnCode bal_api_start(void) {
     const volt target = balancing_handler.params.target + balancing_handler.params.threshold;
     const bit_flag32 cells_to_discharge = volt_api_select_values_above_target(target);
     (void)bms_manager_api_set_discharge_cells(cells_to_discharge);
+    // TODO: Set CELLBOARD_FAULTS_BALANCING if the discharged cells read from the LTCs do not match the requested ones
 
     balancing_handler.status = BAL_STATUS_DISCHARCING;
     return BAL_OK;
