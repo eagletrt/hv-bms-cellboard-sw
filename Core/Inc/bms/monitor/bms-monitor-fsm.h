@@ -14,7 +14,7 @@
 #include <stdbool.h>
 
 #include "bms-manager.h"
-#include "cellboard-def.h"
+#include "watchdogs-api.h"
 #include "eagletrt-fsm.h"
 
 /*!
@@ -68,14 +68,24 @@ struct BmsMonitorFsmHandler {
     struct FSMHandler fsm;                     /*!< The libfsm handler */
     enum BmsMonitorFsmState fsm_state;         /*!< The last executed state of the FSM */
     uint16_t ltc_errors[BMS_MANAGER_RC_COUNT]; /*!< The errors of the LTCs */
+
+    struct Watchdog voltage_watchdogs[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];         /*!< Watchdogs of the cells voltages, one for each register */
+    struct Watchdog temperature_watchdogs[BMS_MANAGER_TEMPERATURE_REGISTER_COUNT]; /*!< Watchdogs of the discharge temperatures, one for each register */
+    struct Watchdog open_wire_watchdogs[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];       /*!< Watchdogs of the open wire voltages, one for each register */
+    uint16_t voltage_timeouts[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];                 /*!< Number of time-outs of the voltage watchdogs */
+    uint16_t temperature_timeouts[BMS_MANAGER_TEMPERATURE_REGISTER_COUNT];         /*!< Number of time-outs of the temperature watchdogs */
+    uint16_t open_wire_timeouts[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];               /*!< Number of time-outs of the open wire watchdogs */
+    bool open_wire_pull_up_saved[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];              /*!< True if the last pull-up voltages were saved, one for each register */
 };
 
 /*!
- * \brief Initialize the FSM
+ * \brief Initialize the FSM and start the watchdogs
  *
- * \attention This function has to be called before bms_monitor_fsm_routine
+ * \attention This function has to be called before bms_monitor_fsm_routine and after
+ * the initialization of the shared cellboard watchdogs
  *
  * \retval FSM_RC_OK if the initialization is successful
+ * \retval FSM_RC_NULL_POINTER if the watchdogs could not be started
  * \retval FSM_RC_INVALID_MACHINE if the list of states is not valid
  * \retval FSM_RC_INVALID_TRANSITION if a transition is not valid
  */
@@ -109,5 +119,40 @@ enum BmsMonitorFsmState bms_monitor_fsm_get_state(void);
  * \returns uint16_t The number of errors, 0 if the code is BMS_MANAGER_RC_OK or is not valid
  */
 uint16_t bms_monitor_fsm_get_error_count(enum BmsManagerReturnCode code);
+
+/*!
+ * \brief Get how many times the cells voltages of a register were not updated in time
+ *
+ * \details A time-out is counted once, then the watchdog is restarted by the next valid update.
+ * The count stops at UINT16_MAX and is reset only by bms_monitor_fsm_init
+ *
+ * \param reg The register to get the count of
+ *
+ * \returns uint16_t The number of time-outs, 0 if the register is not valid
+ */
+uint16_t bms_monitor_fsm_get_voltage_timeout_count(enum BmsManagerVoltageRegister reg);
+
+/*!
+ * \brief Get how many times the discharge temperatures of a register were not updated in time
+ *
+ * \details See bms_monitor_fsm_get_voltage_timeout_count
+ *
+ * \param reg The register to get the count of
+ *
+ * \returns uint16_t The number of time-outs, 0 if the register is not valid
+ */
+uint16_t bms_monitor_fsm_get_temperature_timeout_count(enum BmsManagerTemperatureRegister reg);
+
+/*!
+ * \brief Get how many times the open wire voltages of a register were not updated in time
+ *
+ * \details See bms_monitor_fsm_get_voltage_timeout_count, an update is valid only if both
+ * the pull-up and the following pull-down voltages are read correctly
+ *
+ * \param reg The register to get the count of
+ *
+ * \returns uint16_t The number of time-outs, 0 if the register is not valid
+ */
+uint16_t bms_monitor_fsm_get_open_wire_timeout_count(enum BmsManagerVoltageRegister reg);
 
 #endif // BMS_MONITOR_FSM_H

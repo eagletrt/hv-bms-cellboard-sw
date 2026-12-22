@@ -70,6 +70,16 @@
 /*! \brief Total number of temperatures of the discharge resistance that can be read at the same time from a single segment */
 #define CELLBOARD_DISCHARGE_TEMP_COUNT ((CELLBOARD_COUNT) * (CELLBOARD_SEGMENT_DISCHARGE_TEMP_COUNT))
 
+/*!
+ * \brief Maximum time in ms without a valid update of the values read from the LTCs
+ *
+ * \details With a complete BMS monitor cycle of 56 ms (28 states executed every 2 ms) the
+ * voltages time-out after 4 missed updates, the others after 8
+ */
+#define CELLBOARD_VOLTAGE_UPDATE_TIMEOUT (250U)
+#define CELLBOARD_DISCHARGE_TEMP_UPDATE_TIMEOUT (500U)
+#define CELLBOARD_OPEN_WIRE_UPDATE_TIMEOUT (500U)
+
 /*! \} */
 
 /*!* ######################### MACROS #################################### *!*/

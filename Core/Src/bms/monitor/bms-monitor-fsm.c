@@ -9,13 +9,17 @@
 
 #include "bms-monitor-fsm.h"
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "bms-manager-api.h"
 #include "bms-manager.h"
+#include "cellboard-def.h"
 #include "eagletrt-api.h"
 #include "eagletrt-fsm-api.h"
+#include "watchdogs-api.h"
 
 EAGLETRT_STATIC struct BmsMonitorFsmHandler bms_monitor_handler;
 
@@ -51,6 +55,17 @@ const char *const bms_monitor_fsm_state_names[BMS_MONITOR_FSM_STATE_COUNT] = {
     [BMS_MONITOR_FSM_STATE_READ_OPEN_WIRE_PUD_D] = "read_open_wire_pud_d"
 };
 
+/*!
+ * \brief Increment a counter, stopping at the maximum value instead of wrapping back to 0
+ *
+ * \param counter A pointer to the counter
+ */
+EAGLETRT_STATIC void prv_bms_monitor_increment_counter(uint16_t *const counter) {
+    if (*counter < UINT16_MAX) {
+        ++(*counter);
+    }
+}
+
 EAGLETRT_STATIC bool prv_bms_monitor_report_error(enum BmsManagerReturnCode r_code) {
 
     if (r_code == BMS_MANAGER_RC_OK) {
@@ -60,12 +75,105 @@ EAGLETRT_STATIC bool prv_bms_monitor_report_error(enum BmsManagerReturnCode r_co
         return false;
     }
 
-    // The counter stops at the maximum value instead of wrapping back to 0
-    if (bms_monitor_handler.ltc_errors[r_code] < UINT16_MAX) {
-        bms_monitor_handler.ltc_errors[r_code]++;
-    }
+    prv_bms_monitor_increment_counter(&bms_monitor_handler.ltc_errors[r_code]);
 
     return false;
+}
+
+/*!
+ * \brief Callback executed when the cells voltages of a register are not updated in time
+ *
+ * \param context A pointer to the time-outs counter of the register
+ */
+EAGLETRT_STATIC void prv_bms_monitor_voltage_timeout(void *context) {
+    prv_bms_monitor_increment_counter(context);
+}
+
+/*!
+ * \brief Callback executed when the discharge temperatures of a register are not updated in time
+ *
+ * \param context A pointer to the time-outs counter of the register
+ */
+EAGLETRT_STATIC void prv_bms_monitor_temperature_timeout(void *context) {
+    prv_bms_monitor_increment_counter(context);
+}
+
+/*!
+ * \brief Callback executed when the open wire voltages of a register are not updated in time
+ *
+ * \param context A pointer to the time-outs counter of the register
+ */
+EAGLETRT_STATIC void prv_bms_monitor_open_wire_timeout(void *context) {
+    prv_bms_monitor_increment_counter(context);
+}
+
+/*!
+ * \brief Initialize and start a group of watchdogs
+ *
+ * \param watchdogs The array of watchdogs, one for each register
+ * \param timeouts The array of time-outs counters, one for each register
+ * \param count The number of registers
+ * \param timeout_ms The time after which the watchdogs time-out in ms
+ * \param callback The function executed when a watchdog times-out
+ *
+ * \retval true if all the watchdogs are running
+ * \retval false otherwise
+ */
+EAGLETRT_STATIC bool prv_bms_monitor_start_watchdogs(
+    struct Watchdog *const watchdogs,
+    uint16_t *const timeouts,
+    const size_t count,
+    const uint32_t timeout_ms,
+    const watchdog_timeout_callback callback) {
+    for (size_t i = 0U; i < count; ++i) {
+        if (watchdogs_api_init_watchdog(&watchdogs[i], timeout_ms, callback, &timeouts[i]) != WATCHDOG_RC_OK ||
+            cellboard_watchdogs_start(&watchdogs[i]) != WATCHDOG_RC_OK) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/*!
+ * \brief Read the cells voltages of a register and restart its watchdog if they are saved
+ *
+ * \param reg The register to read from
+ */
+EAGLETRT_STATIC void prv_bms_monitor_read_voltages(const enum BmsManagerVoltageRegister reg) {
+    if (prv_bms_monitor_report_error(bms_manager_api_read_voltages(reg))) {
+        (void)cellboard_watchdogs_restart(&bms_monitor_handler.voltage_watchdogs[reg]);
+    }
+}
+
+/*!
+ * \brief Read the discharge temperatures of a register and restart its watchdog if they are saved
+ *
+ * \param reg The register to read from
+ */
+EAGLETRT_STATIC void prv_bms_monitor_read_temperatures(const enum BmsManagerTemperatureRegister reg) {
+    if (prv_bms_monitor_report_error(bms_manager_api_read_temperatures(reg))) {
+        (void)cellboard_watchdogs_restart(&bms_monitor_handler.temperature_watchdogs[reg]);
+    }
+}
+
+/*!
+ * \brief Read the open wire voltages of a register and restart its watchdog if they are saved
+ *
+ * \details The open wire check needs both the pull-up and the pull-down voltages, so the watchdog
+ * is restarted after the pull-down read only if the previous pull-up read was also correct
+ *
+ * \param reg The register to read from
+ * \param operation The type of operation completed before the readings (Pull-up/Pull-down)
+ */
+EAGLETRT_STATIC void prv_bms_monitor_read_open_wire_voltages(const enum BmsManagerVoltageRegister reg, const enum BmsManagerOpenWireOperation operation) {
+    const bool is_saved = prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(reg, operation));
+    if (operation == BMS_MANAGER_OPEN_WIRE_OPERATION_PUP) {
+        bms_monitor_handler.open_wire_pull_up_saved[reg] = is_saved;
+        return;
+    }
+    if (is_saved && bms_monitor_handler.open_wire_pull_up_saved[reg]) {
+        (void)cellboard_watchdogs_restart(&bms_monitor_handler.open_wire_watchdogs[reg]);
+    }
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_init(void *data) {
@@ -93,25 +201,25 @@ EAGLETRT_STATIC void prv_bms_monitor_fsm_do_volt_read_configuration(void *data) 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_volt_a(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A));
+    prv_bms_monitor_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_volt_b(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B));
+    prv_bms_monitor_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_volt_c(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C));
+    prv_bms_monitor_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_volt_d(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D));
+    prv_bms_monitor_read_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_temp_conversion(void *data) {
@@ -140,13 +248,13 @@ EAGLETRT_STATIC void prv_bms_monitor_fsm_do_temp_read_configuration(void *data) 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_temp_a(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_temperatures(BMS_MANAGER_TEMPERATURE_REGISTER_A));
+    prv_bms_monitor_read_temperatures(BMS_MANAGER_TEMPERATURE_REGISTER_A);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_temp_b(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_temperatures(BMS_MANAGER_TEMPERATURE_REGISTER_B));
+    prv_bms_monitor_read_temperatures(BMS_MANAGER_TEMPERATURE_REGISTER_B);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_open_wire_pup_conversion_first(void *data) {
@@ -176,25 +284,25 @@ EAGLETRT_STATIC void prv_bms_monitor_fsm_do_open_wire_pup_read_configuration(voi
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pup_a(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP));
+    prv_bms_monitor_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pup_b(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP));
+    prv_bms_monitor_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pup_c(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP));
+    prv_bms_monitor_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pup_d(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP));
+    prv_bms_monitor_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D, BMS_MANAGER_OPEN_WIRE_OPERATION_PUP);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_open_wire_pud_conversion_first(void *data) {
@@ -224,25 +332,25 @@ EAGLETRT_STATIC void prv_bms_monitor_fsm_do_open_wire_pud_read_configuration(voi
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pud_a(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD));
+    prv_bms_monitor_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_A, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pud_b(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD));
+    prv_bms_monitor_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_B, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pud_c(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD));
+    prv_bms_monitor_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_C, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pud_d(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD));
+    prv_bms_monitor_read_open_wire_voltages(BMS_MANAGER_VOLTAGE_REGISTER_D, BMS_MANAGER_OPEN_WIRE_OPERATION_PUD);
 }
 
 /*! \brief Transition function called at the end of every complete cycle of reads */
@@ -305,11 +413,35 @@ EAGLETRT_STATIC const struct State bms_monitor_fsm_states[BMS_MONITOR_FSM_STATE_
 
 enum FSMReturnCode bms_monitor_fsm_init(void) {
     memset(&bms_monitor_handler, 0U, sizeof(bms_monitor_handler));
-    return fsm_api_init(
+    const enum FSMReturnCode code = fsm_api_init(
         &bms_monitor_handler.fsm,
         bms_monitor_fsm_states,
         BMS_MONITOR_FSM_STATE_COUNT,
         BMS_MONITOR_FSM_STATE_INIT);
+    if (code != FSM_RC_OK) {
+        return code;
+    }
+
+    const bool are_watchdogs_started =
+        prv_bms_monitor_start_watchdogs(
+            bms_monitor_handler.voltage_watchdogs,
+            bms_monitor_handler.voltage_timeouts,
+            BMS_MANAGER_VOLTAGE_REGISTER_COUNT,
+            CELLBOARD_VOLTAGE_UPDATE_TIMEOUT,
+            prv_bms_monitor_voltage_timeout) &&
+        prv_bms_monitor_start_watchdogs(
+            bms_monitor_handler.temperature_watchdogs,
+            bms_monitor_handler.temperature_timeouts,
+            BMS_MANAGER_TEMPERATURE_REGISTER_COUNT,
+            CELLBOARD_DISCHARGE_TEMP_UPDATE_TIMEOUT,
+            prv_bms_monitor_temperature_timeout) &&
+        prv_bms_monitor_start_watchdogs(
+            bms_monitor_handler.open_wire_watchdogs,
+            bms_monitor_handler.open_wire_timeouts,
+            BMS_MANAGER_VOLTAGE_REGISTER_COUNT,
+            CELLBOARD_OPEN_WIRE_UPDATE_TIMEOUT,
+            prv_bms_monitor_open_wire_timeout);
+    return are_watchdogs_started ? FSM_RC_OK : FSM_RC_NULL_POINTER;
 }
 
 enum FSMReturnCode bms_monitor_fsm_routine(void) {
@@ -326,4 +458,25 @@ uint16_t bms_monitor_fsm_get_error_count(const enum BmsManagerReturnCode code) {
         return 0U;
     }
     return bms_monitor_handler.ltc_errors[code];
+}
+
+uint16_t bms_monitor_fsm_get_voltage_timeout_count(const enum BmsManagerVoltageRegister reg) {
+    if (reg >= BMS_MANAGER_VOLTAGE_REGISTER_COUNT) {
+        return 0U;
+    }
+    return bms_monitor_handler.voltage_timeouts[reg];
+}
+
+uint16_t bms_monitor_fsm_get_temperature_timeout_count(const enum BmsManagerTemperatureRegister reg) {
+    if (reg >= BMS_MANAGER_TEMPERATURE_REGISTER_COUNT) {
+        return 0U;
+    }
+    return bms_monitor_handler.temperature_timeouts[reg];
+}
+
+uint16_t bms_monitor_fsm_get_open_wire_timeout_count(const enum BmsManagerVoltageRegister reg) {
+    if (reg >= BMS_MANAGER_VOLTAGE_REGISTER_COUNT) {
+        return 0U;
+    }
+    return bms_monitor_handler.open_wire_timeouts[reg];
 }
