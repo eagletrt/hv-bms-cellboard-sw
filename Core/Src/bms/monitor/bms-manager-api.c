@@ -9,6 +9,7 @@
 
 #include "bms-manager-api.h"
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -64,6 +65,60 @@ celsius prv_bms_manager_api_discharge_volt_to_celsius(volt value) {
            (BMS_MANAGER_DISCHARGE_TEMP_COEFF_5 * val5);
 }
 
+/*!
+ * \brief Clear the cells voltages registers of the LTCs
+ *
+ * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
+ * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
+ * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
+ * \retval BMS_MANAGER_RC_ERROR if an unkown error happens
+ * \retval BMS_MANAGER_RC_OK otherwise
+ */
+enum BmsManagerReturnCode prv_bms_manager_api_clear_voltages(void) {
+    uint8_t cmd[LTC6811_1_POLL_BUFFER_SIZE];
+    const size_t byte_size = ltc6811_1_api_clrcell_encode_broadcast(&bms_handler.ltc_handler, cmd);
+    if (byte_size != LTC6811_1_POLL_BUFFER_SIZE) {
+        return BMS_MANAGER_RC_ENCODE_ERROR;
+    }
+    return bms_handler.send(cmd, byte_size);
+}
+
+/*!
+ * \brief Clear the GPIOs voltages registers of the LTCs
+ *
+ * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
+ * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
+ * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
+ * \retval BMS_MANAGER_RC_ERROR if an unkown error happens
+ * \retval BMS_MANAGER_RC_OK otherwise
+ */
+enum BmsManagerReturnCode prv_bms_manager_api_clear_temperatures(void) {
+    uint8_t cmd[LTC6811_1_POLL_BUFFER_SIZE];
+    const size_t byte_size = ltc6811_1_api_clraux_encode_broadcast(&bms_handler.ltc_handler, cmd);
+    if (byte_size != LTC6811_1_POLL_BUFFER_SIZE) {
+        return BMS_MANAGER_RC_ENCODE_ERROR;
+    }
+    return bms_handler.send(cmd, byte_size);
+}
+
+/*!
+ * \brief Check if all the values read from the LTCs are the result of a conversion
+ *
+ * \param values The raw values read from the LTCs
+ * \param size The number of values
+ *
+ * \retval true if all the values were converted
+ * \retval false if at least one register was cleared and never updated
+ */
+bool prv_bms_manager_api_is_converted(const uint16_t *const values, const size_t size) {
+    for (size_t i = 0U; i < size; ++i) {
+        if (values[i] == BMS_MANAGER_RAW_CLEARED_VALUE) {
+            return false;
+        }
+    }
+    return true;
+}
+
 enum BmsManagerReturnCode bms_manager_api_init(const bms_manager_send_callback_t send, const bms_manager_send_receive_callback_t send_receive) {
 
     const uint8_t gpio_default = 0b11111;
@@ -111,7 +166,11 @@ enum BmsManagerReturnCode bms_manager_api_write_configuration(void) {
     }
 
     // Send command bytes
-    return bms_handler.send(cmd, byte_size);
+    const enum BmsManagerReturnCode code = bms_handler.send(cmd, byte_size);
+    if (code == BMS_MANAGER_RC_OK) {
+        memcpy(bms_handler.sent_config, bms_handler.requested_config, sizeof(bms_handler.sent_config));
+    }
+    return code;
 }
 
 enum BmsManagerReturnCode bms_manager_api_read_configuration(void) {
@@ -134,7 +193,20 @@ enum BmsManagerReturnCode bms_manager_api_read_configuration(void) {
     if (byte_size != LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT)) {
         return BMS_MANAGER_RC_DECODE_ERROR;
     }
-    return code;
+
+    /*
+     * Check that the LTCs are using the last configuration sent
+     *
+     * The GPIO, DTEN and DCTO fields can not be compared because they contain the
+     * state of the pins and the remaining discharge time instead of the written values
+     */
+    for (size_t ltc = 0U; ltc < CELLBOARD_SEGMENT_LTC_COUNT; ++ltc) {
+        if (bms_handler.actual_config[ltc].DCC != bms_handler.sent_config[ltc].DCC ||
+            bms_handler.actual_config[ltc].REFON != bms_handler.sent_config[ltc].REFON) {
+            return BMS_MANAGER_RC_CONFIGURATION_ERROR;
+        }
+    }
+    return BMS_MANAGER_RC_OK;
 }
 
 enum BmsManagerReturnCode bms_manager_api_start_volt_conversion(void) {
@@ -148,6 +220,12 @@ enum BmsManagerReturnCode bms_manager_api_start_volt_conversion(void) {
         cmd);
     if (byte_size != LTC6811_1_POLL_BUFFER_SIZE) {
         return BMS_MANAGER_RC_ENCODE_ERROR;
+    }
+
+    // Clear the previous values to detect if the conversion does not start
+    const enum BmsManagerReturnCode code = prv_bms_manager_api_clear_voltages();
+    if (code != BMS_MANAGER_RC_OK) {
+        return code;
     }
 
     // Send command bytes
@@ -164,6 +242,12 @@ enum BmsManagerReturnCode bms_manager_api_start_temp_conversion(void) {
         cmd);
     if (byte_size != LTC6811_1_POLL_BUFFER_SIZE) {
         return BMS_MANAGER_RC_ENCODE_ERROR;
+    }
+
+    // Clear the previous values to detect if the conversion does not start
+    const enum BmsManagerReturnCode code = prv_bms_manager_api_clear_temperatures();
+    if (code != BMS_MANAGER_RC_OK) {
+        return code;
     }
 
     // Send command bytes
@@ -187,6 +271,12 @@ enum BmsManagerReturnCode bms_manager_api_start_open_wire_conversion(const enum 
         cmd);
     if (byte_size != LTC6811_1_POLL_BUFFER_SIZE) {
         return BMS_MANAGER_RC_ENCODE_ERROR;
+    }
+
+    // Clear the previous values to detect if the conversion does not start
+    const enum BmsManagerReturnCode code = prv_bms_manager_api_clear_voltages();
+    if (code != BMS_MANAGER_RC_OK) {
+        return code;
     }
 
     // Send command bytes
@@ -238,6 +328,10 @@ enum BmsManagerReturnCode bms_manager_api_read_voltages(const enum BmsManagerVol
     byte_size = ltc6811_1_api_rdcv_decode_broadcast(&bms_handler.ltc_handler, data, volts);
     if (byte_size != LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT)) {
         return BMS_MANAGER_RC_DECODE_ERROR;
+    }
+
+    if (!prv_bms_manager_api_is_converted(volts, LTC6811_1_REG_CELL_COUNT * CELLBOARD_SEGMENT_LTC_COUNT)) {
+        return BMS_MANAGER_RC_CONVERSION_ERROR;
     }
 
     // Save voltages
@@ -303,6 +397,9 @@ enum BmsManagerReturnCode bms_manager_api_read_temperatures(const enum BmsManage
     const size_t temp_size = reg >= BMS_MANAGER_TEMPERATURE_REGISTER_B ? LTC6811_1_REG_AUX_COUNT - 1U : LTC6811_1_REG_AUX_COUNT;
     const size_t index = reg * LTC6811_1_REG_AUX_COUNT;
     const size_t off = ltc * LTC6811_1_REG_AUX_COUNT;
+    if (!prv_bms_manager_api_is_converted(&temp[off], temp_size)) {
+        return BMS_MANAGER_RC_CONVERSION_ERROR;
+    }
     for (size_t i = 0U; i < temp_size; ++i) {
         const volt value = BMS_MANAGER_RAW_GPIO_VALUE_TO_VOLT(temp[off + i]);
         discharge_temp_api_update_value(index + i, prv_bms_manager_api_discharge_volt_to_celsius(value));
@@ -338,6 +435,10 @@ enum BmsManagerReturnCode bms_manager_api_read_open_wire_voltages(const enum Bms
     byte_size = ltc6811_1_api_rdcv_decode_broadcast(&bms_handler.ltc_handler, data, volts);
     if (byte_size != LTC6811_1_DATA_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT)) {
         return BMS_MANAGER_RC_DECODE_ERROR;
+    }
+
+    if (!prv_bms_manager_api_is_converted(volts, LTC6811_1_REG_CELL_COUNT * CELLBOARD_SEGMENT_LTC_COUNT)) {
+        return BMS_MANAGER_RC_CONVERSION_ERROR;
     }
 
     // Save voltages

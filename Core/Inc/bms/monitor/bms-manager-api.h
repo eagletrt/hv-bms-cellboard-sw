@@ -52,8 +52,12 @@ enum BmsManagerReturnCode bms_manager_api_write_configuration(void);
 /*!
  * \brief Read the configuration registers from the BMS monitor
  *
+ * \details The discharge cells and the reference bit are compared with the last configuration sent,
+ * the GPIOs and the discharge timer are ignored because they are changed by the LTCs
+ *
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_DECODE_ERROR if there was an error while decoding the received data
+ * \retval BMS_MANAGER_RC_CONFIGURATION_ERROR if the configuration does not match the last one sent
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
  * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
  * \retval BMS_MANAGER_RC_ERROR if an unkown error happens
@@ -63,6 +67,9 @@ enum BmsManagerReturnCode bms_manager_api_read_configuration(void);
 
 /*!
  * \brief Start the cells voltage ADC conversion
+ *
+ * \details The registers are cleared before starting the conversion, so that a conversion
+ * that never started is detected when reading the values
  *
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
@@ -75,6 +82,9 @@ enum BmsManagerReturnCode bms_manager_api_start_volt_conversion(void);
 /*!
  * \brief Start the discharge resistors temperatures ADC conversion
  *
+ * \details The registers are cleared before starting the conversion, so that a conversion
+ * that never started is detected when reading the values
+ *
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
  * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
@@ -85,6 +95,9 @@ enum BmsManagerReturnCode bms_manager_api_start_temp_conversion(void);
 
 /*!
  * \brief Start the open wire ADC conversion
+ *
+ * \details The registers are cleared before starting the conversion, so that a conversion
+ * that never started is detected when reading the values
  *
  * \param pull_up Pull-up/pull-down option to select
  *
@@ -113,6 +126,7 @@ enum BmsManagerReturnCode bms_manager_api_poll_conversion_status(void);
  * \param reg The register to read from
  *
  * \retval BMS_MANAGER_RC_DECODE_ERROR if there was an error while decoding the data
+ * \retval BMS_MANAGER_RC_CONVERSION_ERROR if the register does not contain the result of a conversion, the values are not updated
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
  * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
@@ -127,6 +141,7 @@ enum BmsManagerReturnCode bms_manager_api_read_voltages(enum BmsManagerVoltageRe
  * \param reg The register to read from
  *
  * \retval BMS_MANAGER_RC_DECODE_ERROR if there was an error while decoding the data
+ * \retval BMS_MANAGER_RC_CONVERSION_ERROR if the register does not contain the result of a conversion, the values are not updated
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
  * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
@@ -142,6 +157,7 @@ enum BmsManagerReturnCode bms_manager_api_read_temperatures(enum BmsManagerTempe
  * \param op The type of operation completed before the readings (Pull-up/Pull-down)
  *
  * \retval BMS_MANAGER_RC_DECODE_ERROR if there was an error while decoding the data
+ * \retval BMS_MANAGER_RC_CONVERSION_ERROR if the register does not contain the result of a conversion, the values are not updated
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
  * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
