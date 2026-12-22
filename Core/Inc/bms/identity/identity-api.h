@@ -35,26 +35,17 @@ enum CellboardId identity_api_get_cellboard_id(void);
 /*!
  * \brief Get the cellboard software build time in unix timestamp format (seconds)
  *
+ * \details The BUILD_TIME macro is defined by scripts/git_defines.py
+ *
  * \return seconds The build time
  */
 seconds identity_api_get_build_time(void);
-
-// TODO: update libcan
-// /*!
-//  * \brief Get a pointer to the canlib payload of the cellboard identity info
-//  *
-//  * \param byte_size[out] A pointer where the size of the payload in bytes is stored (can be NULL)
-//  *
-//  * \return bms_cellboard_version_converted_t* A pointer to the payload
-//  */
-// bms_cellboard_version_converted_t *identity_api_get_version_canlib_payload(size_t *byte_size);
 
 #else // CONF_IDENTITY_MODULE_ENABLE
 
 #define identity_api_init(cellboard_id) EAGLETRT_API_NOP()
 #define identity_api_get_cellboard_id() (CELLBOARD_ID_0)
 #define identity_api_get_build_time() (0U)
-#define identity_api_get_version_canlib_payload(byte_size) (NULL)
 
 #endif // CONF_IDENTITY_MODULE_ENABLE
 

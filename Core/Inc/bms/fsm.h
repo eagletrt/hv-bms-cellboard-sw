@@ -21,7 +21,6 @@ Functions and types have been generated with prefix "fsm_"
 /*** USER CODE BEGIN MACROS ***/
 #include <stddef.h>
 
-#include "can-bms.h"
 #include "watchdog.h"
 
 /*! \brief Timeouts for the discharge and cooldown watchdogs in ms */
@@ -97,8 +96,6 @@ struct FsmHandler {
     fsm_event_data_t event; /*!< The current event being processed by the FSM */
     Watchdog discharge_wdg; /*!< Watchdog used for the discharge procedure */
     Watchdog cooldown_wdg;  /*!< Watchdog used for the cooldown procedure */
-
-    union CanBmsMessage libcan_message_status; /*!< The CAN payload for the FSM status */
 };
 
 /*** USER CODE END TYPES ***/
@@ -160,15 +157,6 @@ fsm_state_t fsm_run_state(fsm_state_t cur_state, fsm_state_data *data);
  * \returns fsm_state_t The FSM status
  */
 fsm_state_t fsm_get_status(void);
-
-/*!
- * \brief Get a pointer to the CAN payload structure of the FSM status
- *
- * \param[out] byte_size A pointer where the size of the payload in bytes is stored (can be NULL)
- *
- * \returns Pointer of the payload
- */
-union CanBmsMessage *fsm_get_status_canlib_payload(size_t *byte_size);
 
 /*** USER CODE END FUNCTIONS ***/
 

@@ -1,5 +1,6 @@
 Import("env")
 import subprocess
+import time
 
 repo_dir = env["PROJECT_DIR"]
 
@@ -26,4 +27,5 @@ dirty = 1 if status else 0
 env.Append(BUILD_FLAGS=[
     f"-DGIT_COMMIT={commit_num}",
     f"-DGIT_DIRTY={dirty}",
+    f"-DBUILD_TIME={int(time.time())}",
 ])
