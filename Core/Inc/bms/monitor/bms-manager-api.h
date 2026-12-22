@@ -14,8 +14,6 @@
 #include "cellboard-conf.h"
 #include "cellboard-def.h"
 
-#ifdef CONF_BMS_MANAGER_MODULE_ENABLE
-
 /*!
  * \brief Initialize the bms manager internal handler structure
  *
@@ -181,75 +179,5 @@ enum BmsManagerReturnCode bms_manager_api_set_discharge_cells(bit_flag32 cells);
  * \returns bit_flag32 The bitmask where the n-th bit represent the n-th cell (up to 32)
  */
 bit_flag32 bms_manager_api_get_discharge_cells(void);
-
-#ifdef CONF_BMS_MANAGER_STRINGS_ENABLE
-
-/*!
- * \brief Get a formatted string representation of the LTC6811 configuration
- *
- * \param config The configuration of the chip
- * \param out[out] The output string
- * \param size The maximum size of the output string
- *
- * \returns int The number of byte written inside the string or -1 on error
- */
-int bms_manager_api_get_config_string(
-    const Ltc6811Cfgr config,
-    char *const out,
-    const size_t size);
-
-/*!
- * \brief Get a formatted string representation of the requested config for a single LTC
- *
- * \param ltc The chip to get the config from
- * \param out[out] The output string
- * \param size The maximum size of the output string
- *
- * \returns int The number of byte written inside the string or -1 on error
- */
-int bms_manager_api_get_requested_config_string(
-    const size_t ltc,
-    char *const out,
-    const size_t size);
-
-/*!
- * \brief Get a formatted string representation of the actual config for a single LTC
- *
- * \param ltc The chip to get the config from
- * \param out[out] The output string
- * \param size The maximum size of the output string
- *
- * \returns int The number of byte written inside the string or -1 on error
- */
-int bms_manager_api_get_actual_config_string(
-    const size_t ltc,
-    char *const out,
-    const size_t size);
-
-#else // CONF_BMS_MANAGER_STRINGS_ENABLE
-
-#define bms_manager_api_get_config_string(config, out, size) (0)
-#define bms_manager_api_get_requested_config_string(config, out, size) (0)
-#define bms_manager_api_get_actual_config_string(config, out, size) (0)
-
-#endif // CONF_BMS_MANAGER_STRINGS_ENABLE
-
-#else // CONF_BMS_MANAGER_MODULE_ENABLE
-
-#define bms_manager_api_init(send, send_receive) (BMS_MANAGER_RC_OK)
-#define bms_manager_api_routine() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_write_configuration() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_read_configuration() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_start_volt_conversion() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_start_temp_conversion() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_start_open_wire_conversion() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_poll_conversion_status() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_read_voltages(reg) (BMS_MANAGER_RC_OK)
-#define bms_manager_api_read_temperatures(reg, op) (BMS_MANAGER_RC_OK)
-#define bms_manager_api_check_open_wire() (0U)
-#define bms_manager_api_set_discharge_cells(cells) (BMS_MANAGER_RC_OK)
-#define bms_manager_api_get_discharge_cells() (0U)
-
-#endif // CONF_BMS_MANAGER_MODULE_ENABLE
 
 #endif // BMS_MANAGER_API_H

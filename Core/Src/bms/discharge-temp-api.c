@@ -16,36 +16,16 @@
 // TODO: Send discharge temperatures
 EAGLETRT_STATIC struct DischargeTempHandler discharge_temp_handler;
 
-// TODO: move to interface module
-celsius prv_discharge_temp_api_volt_to_celsius(volt value) {
-    constexpr volt min_limit = DISCHARGE_TEMP_MIN_LIMIT_V;
-    constexpr volt max_limit = DISCHARGE_TEMP_MAX_LIMIT_V;
-
-    // Value is converted in V and limited to fit the polynomial range
-    value = EAGLETRT_API_CLAMP(value, min_limit, max_limit);
-    const double val = value;
-    const double val2 = val * val;
-    const double val3 = val2 * val;
-    const double val4 = val2 * val2;
-    const double val5 = val4 * val;
-    return DISCHARGE_TEMP_COEFF_0 +
-           (DISCHARGE_TEMP_COEFF_1 * val) +
-           (DISCHARGE_TEMP_COEFF_2 * val2) +
-           (DISCHARGE_TEMP_COEFF_3 * val3) +
-           (DISCHARGE_TEMP_COEFF_4 * val4) +
-           (DISCHARGE_TEMP_COEFF_5 * val5);
-}
-
 enum DischargeTempReturnCode discharge_temp_api_init(void) {
     memset(&discharge_temp_handler, 0U, sizeof(discharge_temp_handler));
     return DISCHARGE_TEMP_RC_OK;
 }
 
-enum DischargeTempReturnCode discharge_temp_api_update_value(const size_t index, const volt value) {
+enum DischargeTempReturnCode discharge_temp_api_update_value(const size_t index, const celsius value) {
     if (index >= CELLBOARD_SEGMENT_DISCHARGE_TEMP_COUNT) {
         return DISCHARGE_TEMP_RC_OUT_OF_BOUNDS;
     }
-    discharge_temp_handler.temperatures[index] = prv_discharge_temp_api_volt_to_celsius(value);
+    discharge_temp_handler.temperatures[index] = value;
     return DISCHARGE_TEMP_RC_OK;
 }
 

@@ -11,8 +11,6 @@
 
 #include <stdint.h>
 #include <string.h>
-#include <stdio.h>
-#include <math.h>
 
 #include "cellboard-def.h"
 #include "eagletrt-api.h"
@@ -20,7 +18,6 @@
 #include "ltc6811-1-api.h"
 #include "bms-monitor-fsm.h"
 #include "volt-api.h"
-#include "temp-api.h"
 #include "discharge-temp-api.h"
 
 EAGLETRT_STATIC struct BmsManagerHandler bms_handler;
@@ -39,6 +36,32 @@ EAGLETRT_STATIC struct BmsManagerHandler bms_handler;
 enum BmsManagerReturnCode prv_bms_manager_api_send(uint8_t *const data, const size_t size) {
     EAGLETRT_STATIC uint8_t aux;
     return bms_handler.send_receive(data, &aux, size, 0U);
+}
+
+/*!
+ * \brief Convert the voltage of a discharge resistor NTC to a temperature using a polynomial approximation
+ *
+ * \param value The voltage in V
+ *
+ * \returns celsius The temperature in °C
+ */
+celsius prv_bms_manager_api_discharge_volt_to_celsius(volt value) {
+    constexpr volt min_limit = BMS_MANAGER_DISCHARGE_TEMP_MIN_LIMIT_V;
+    constexpr volt max_limit = BMS_MANAGER_DISCHARGE_TEMP_MAX_LIMIT_V;
+
+    // Value is limited to fit the polynomial range
+    value = EAGLETRT_API_CLAMP(value, min_limit, max_limit);
+    const double val = value;
+    const double val2 = val * val;
+    const double val3 = val2 * val;
+    const double val4 = val2 * val2;
+    const double val5 = val4 * val;
+    return BMS_MANAGER_DISCHARGE_TEMP_COEFF_0 +
+           (BMS_MANAGER_DISCHARGE_TEMP_COEFF_1 * val) +
+           (BMS_MANAGER_DISCHARGE_TEMP_COEFF_2 * val2) +
+           (BMS_MANAGER_DISCHARGE_TEMP_COEFF_3 * val3) +
+           (BMS_MANAGER_DISCHARGE_TEMP_COEFF_4 * val4) +
+           (BMS_MANAGER_DISCHARGE_TEMP_COEFF_5 * val5);
 }
 
 enum BmsManagerReturnCode bms_manager_api_init(const bms_manager_send_callback_t send, const bms_manager_send_receive_callback_t send_receive) {
@@ -281,8 +304,8 @@ enum BmsManagerReturnCode bms_manager_api_read_temperatures(const enum BmsManage
     const size_t index = reg * LTC6811_1_REG_AUX_COUNT;
     const size_t off = ltc * LTC6811_1_REG_AUX_COUNT;
     for (size_t i = 0U; i < temp_size; ++i) {
-        volt value = BMS_MANAGER_RAW_GPIO_VALUE_TO_VOLT(temp[off + i]);
-        discharge_temp_api_update_value(index + i, value);
+        const volt value = BMS_MANAGER_RAW_GPIO_VALUE_TO_VOLT(temp[off + i]);
+        discharge_temp_api_update_value(index + i, prv_bms_manager_api_discharge_volt_to_celsius(value));
     }
     return BMS_MANAGER_RC_OK;
 }

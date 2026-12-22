@@ -46,6 +46,33 @@
 #define BMS_MANAGER_RAW_GPIO_VALUE_TO_VOLT(value) ((value) * 0.0001f)
 
 /*!
+ * \defgroup BMS_MANAGER_DISCHARGE_TEMP_LIMIT_V Discharge resistor voltage limits
+ * \brief Minimum and maximum limits for the discharge resistor voltage (V)
+ *
+ * \details
+ * These limits ensure the voltage remains within the valid range
+ * for the polynomial conversion, allowing a plausible temperature value.
+ * \{
+ */
+#define BMS_MANAGER_DISCHARGE_TEMP_MIN_LIMIT_V (0.0F)
+#define BMS_MANAGER_DISCHARGE_TEMP_MAX_LIMIT_V (5.1F)
+/*! \} */
+
+/*!
+ * \defgroup BMS_MANAGER_DISCHARGE_TEMP_COEFF Polynomial coefficients for discharge resistors
+ * \brief Coefficients used for the polynomial conversion of the NTC temperatures values of the discharge resistors
+ *
+ * \{
+ */
+#define BMS_MANAGER_DISCHARGE_TEMP_COEFF_0 (210.641402547789426)
+#define BMS_MANAGER_DISCHARGE_TEMP_COEFF_1 (-229.675597262809305)
+#define BMS_MANAGER_DISCHARGE_TEMP_COEFF_2 (183.408958289812375)
+#define BMS_MANAGER_DISCHARGE_TEMP_COEFF_3 (-79.342085848426848)
+#define BMS_MANAGER_DISCHARGE_TEMP_COEFF_4 (16.358984712381918)
+#define BMS_MANAGER_DISCHARGE_TEMP_COEFF_5 (-1.279537928208531)
+/*! \} */
+
+/*!
  * \brief Return code for the BMS manager module functions
  */
 enum BmsManagerReturnCode {
