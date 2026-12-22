@@ -108,6 +108,15 @@ EAGLETRT_STATIC void prv_bms_monitor_open_wire_timeout(void *context) {
 }
 
 /*!
+ * \brief Callback executed when the configuration of the LTCs is not confirmed in time
+ *
+ * \param context A pointer to the time-outs counter of the configuration
+ */
+EAGLETRT_STATIC void prv_bms_monitor_configuration_timeout(void *context) {
+    prv_bms_monitor_increment_counter(context);
+}
+
+/*!
  * \brief Initialize and start a group of watchdogs
  *
  * \param watchdogs The array of watchdogs, one for each register
@@ -135,12 +144,45 @@ EAGLETRT_STATIC bool prv_bms_monitor_start_watchdogs(
 }
 
 /*!
+ * \brief Check if a group of values is updated
+ *
+ * \param watchdogs The array of watchdogs, one for each register
+ * \param saved The array of flags of the values saved at least once, one for each register
+ * \param count The number of registers
+ *
+ * \retval true if all the values were saved and no watchdog is timed out
+ * \retval false otherwise
+ */
+EAGLETRT_STATIC bool prv_bms_monitor_are_values_updated(
+    struct Watchdog *const watchdogs,
+    const bool *const saved,
+    const size_t count) {
+    for (size_t i = 0U; i < count; ++i) {
+        if (!saved[i] || !watchdogs_api_watchdog_is_running(&watchdogs[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/*!
+ * \brief Read the configuration of the LTCs and restart its watchdog if it matches the last one sent
+ */
+EAGLETRT_STATIC void prv_bms_monitor_read_configuration(void) {
+    if (prv_bms_monitor_report_error(bms_manager_api_read_configuration())) {
+        bms_monitor_handler.configuration_saved = true;
+        (void)cellboard_watchdogs_restart(&bms_monitor_handler.configuration_watchdog);
+    }
+}
+
+/*!
  * \brief Read the cells voltages of a register and restart its watchdog if they are saved
  *
  * \param reg The register to read from
  */
 EAGLETRT_STATIC void prv_bms_monitor_read_voltages(const enum BmsManagerVoltageRegister reg) {
     if (prv_bms_monitor_report_error(bms_manager_api_read_voltages(reg))) {
+        bms_monitor_handler.voltage_saved[reg] = true;
         (void)cellboard_watchdogs_restart(&bms_monitor_handler.voltage_watchdogs[reg]);
     }
 }
@@ -152,6 +194,7 @@ EAGLETRT_STATIC void prv_bms_monitor_read_voltages(const enum BmsManagerVoltageR
  */
 EAGLETRT_STATIC void prv_bms_monitor_read_temperatures(const enum BmsManagerTemperatureRegister reg) {
     if (prv_bms_monitor_report_error(bms_manager_api_read_temperatures(reg))) {
+        bms_monitor_handler.temperature_saved[reg] = true;
         (void)cellboard_watchdogs_restart(&bms_monitor_handler.temperature_watchdogs[reg]);
     }
 }
@@ -172,6 +215,7 @@ EAGLETRT_STATIC void prv_bms_monitor_read_open_wire_voltages(const enum BmsManag
         return;
     }
     if (is_saved && bms_monitor_handler.open_wire_pull_up_saved[reg]) {
+        bms_monitor_handler.open_wire_saved[reg] = true;
         (void)cellboard_watchdogs_restart(&bms_monitor_handler.open_wire_watchdogs[reg]);
     }
 }
@@ -195,7 +239,7 @@ EAGLETRT_STATIC void prv_bms_monitor_fsm_do_volt_write_configuration(void *data)
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_volt_read_configuration(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_configuration());
+    prv_bms_monitor_read_configuration();
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_volt_a(void *data) {
@@ -278,7 +322,7 @@ EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_open_wire_pup_conversion_secon
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_open_wire_pup_read_configuration(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_configuration());
+    prv_bms_monitor_read_configuration();
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pup_a(void *data) {
@@ -326,7 +370,7 @@ EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_open_wire_pud_conversion_secon
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_open_wire_pud_read_configuration(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    (void)prv_bms_monitor_report_error(bms_manager_api_read_configuration());
+    prv_bms_monitor_read_configuration();
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_read_open_wire_pud_a(void *data) {
@@ -440,7 +484,13 @@ enum FSMReturnCode bms_monitor_fsm_init(void) {
             bms_monitor_handler.open_wire_timeouts,
             BMS_MANAGER_VOLTAGE_REGISTER_COUNT,
             CELLBOARD_OPEN_WIRE_UPDATE_TIMEOUT,
-            prv_bms_monitor_open_wire_timeout);
+            prv_bms_monitor_open_wire_timeout) &&
+        prv_bms_monitor_start_watchdogs(
+            &bms_monitor_handler.configuration_watchdog,
+            &bms_monitor_handler.configuration_timeouts,
+            1U,
+            CELLBOARD_CONFIGURATION_UPDATE_TIMEOUT,
+            prv_bms_monitor_configuration_timeout);
     return are_watchdogs_started ? FSM_RC_OK : FSM_RC_NULL_POINTER;
 }
 
@@ -479,4 +529,27 @@ uint16_t bms_monitor_fsm_get_open_wire_timeout_count(const enum BmsManagerVoltag
         return 0U;
     }
     return bms_monitor_handler.open_wire_timeouts[reg];
+}
+
+uint16_t bms_monitor_fsm_get_configuration_timeout_count(void) {
+    return bms_monitor_handler.configuration_timeouts;
+}
+
+bool bms_monitor_fsm_is_data_valid(void) {
+    return prv_bms_monitor_are_values_updated(
+               bms_monitor_handler.voltage_watchdogs,
+               bms_monitor_handler.voltage_saved,
+               BMS_MANAGER_VOLTAGE_REGISTER_COUNT) &&
+           prv_bms_monitor_are_values_updated(
+               bms_monitor_handler.temperature_watchdogs,
+               bms_monitor_handler.temperature_saved,
+               BMS_MANAGER_TEMPERATURE_REGISTER_COUNT) &&
+           prv_bms_monitor_are_values_updated(
+               bms_monitor_handler.open_wire_watchdogs,
+               bms_monitor_handler.open_wire_saved,
+               BMS_MANAGER_VOLTAGE_REGISTER_COUNT) &&
+           prv_bms_monitor_are_values_updated(
+               &bms_monitor_handler.configuration_watchdog,
+               &bms_monitor_handler.configuration_saved,
+               1U);
 }

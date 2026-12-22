@@ -72,9 +72,15 @@ struct BmsMonitorFsmHandler {
     struct Watchdog voltage_watchdogs[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];         /*!< Watchdogs of the cells voltages, one for each register */
     struct Watchdog temperature_watchdogs[BMS_MANAGER_TEMPERATURE_REGISTER_COUNT]; /*!< Watchdogs of the discharge temperatures, one for each register */
     struct Watchdog open_wire_watchdogs[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];       /*!< Watchdogs of the open wire voltages, one for each register */
+    struct Watchdog configuration_watchdog;                                        /*!< Watchdog of the configuration of the LTCs */
     uint16_t voltage_timeouts[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];                 /*!< Number of time-outs of the voltage watchdogs */
     uint16_t temperature_timeouts[BMS_MANAGER_TEMPERATURE_REGISTER_COUNT];         /*!< Number of time-outs of the temperature watchdogs */
     uint16_t open_wire_timeouts[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];               /*!< Number of time-outs of the open wire watchdogs */
+    uint16_t configuration_timeouts;                                               /*!< Number of time-outs of the configuration watchdog */
+    bool voltage_saved[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];                        /*!< True if the voltages were saved at least once, one for each register */
+    bool temperature_saved[BMS_MANAGER_TEMPERATURE_REGISTER_COUNT];                /*!< True if the temperatures were saved at least once, one for each register */
+    bool open_wire_saved[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];                      /*!< True if the open wire voltages were saved at least once, one for each register */
+    bool configuration_saved;                                                      /*!< True if the configuration was correct at least once */
     bool open_wire_pull_up_saved[BMS_MANAGER_VOLTAGE_REGISTER_COUNT];              /*!< True if the last pull-up voltages were saved, one for each register */
 };
 
@@ -154,5 +160,30 @@ uint16_t bms_monitor_fsm_get_temperature_timeout_count(enum BmsManagerTemperatur
  * \returns uint16_t The number of time-outs, 0 if the register is not valid
  */
 uint16_t bms_monitor_fsm_get_open_wire_timeout_count(enum BmsManagerVoltageRegister reg);
+
+/*!
+ * \brief Get how many times the configuration of the LTCs was not confirmed in time
+ *
+ * \details See bms_monitor_fsm_get_voltage_timeout_count, the configuration is confirmed when
+ * the one read from the LTCs matches the last one sent
+ *
+ * \returns uint16_t The number of time-outs
+ */
+uint16_t bms_monitor_fsm_get_configuration_timeout_count(void);
+
+/*!
+ * \brief Check if the data read from the LTCs can currently be trusted
+ *
+ * \details The cells voltages, the discharge temperatures, the open wire voltages and the
+ * configuration must have been updated correctly at least once and none of their watchdogs
+ * must be timed out. The data becomes valid again after a correct update of everything that
+ * timed out
+ *
+ * \attention The time-outs are detected only if the routine of the shared cellboard watchdogs is running
+ *
+ * \retval true if all the data is valid
+ * \retval false otherwise
+ */
+bool bms_monitor_fsm_is_data_valid(void);
 
 #endif // BMS_MONITOR_FSM_H
