@@ -230,8 +230,12 @@ EAGLETRT_STATIC enum CanCommunicationReturnCode prv_fdcan_send_to_hardware(enum 
         .TxEventFifoControl = FDCAN_STORE_TX_EVENTS,
         .MessageMarker = 0U
     };
-    // Send message
 
+    if (HAL_FDCAN_IsRestrictedOperationMode(hcan) != 0U) {
+        EAGLETRT_API_UNUSED(HAL_FDCAN_ExitRestrictedOperationMode(hcan));
+    }
+
+    // Send message
     uint32_t wait_start_tick = HAL_GetTick();
     while (HAL_FDCAN_GetTxFifoFreeLevel(&HCAN_BMS) == 0U) {
         if ((HAL_GetTick() - wait_start_tick) >= 2U) {
