@@ -34,22 +34,22 @@
 #include "volt-api.h"
 
 /*! \brief Check that a message has the same layout for every cellboard */
-#define SERIALIZER_ASSERT_SAME_LAYOUT(NAME)                                                                                   \
-    static_assert(sizeof(struct CanBmsTsaccellboard2##NAME) == sizeof(struct CanBmsTsaccellboard1##NAME), "Layout mismatch"); \
-    static_assert(sizeof(struct CanBmsTsaccellboard3##NAME) == sizeof(struct CanBmsTsaccellboard1##NAME), "Layout mismatch"); \
-    static_assert(sizeof(struct CanBmsTsaccellboard4##NAME) == sizeof(struct CanBmsTsaccellboard1##NAME), "Layout mismatch"); \
-    static_assert(sizeof(struct CanBmsTsaccellboard5##NAME) == sizeof(struct CanBmsTsaccellboard1##NAME), "Layout mismatch"); \
-    static_assert(sizeof(struct CanBmsTsaccellboard6##NAME) == sizeof(struct CanBmsTsaccellboard1##NAME), "Layout mismatch")
+#define SERIALIZER_ASSERT_SAME_LAYOUT(name)                                                                                   \
+    static_assert(sizeof(struct CanBmsTsaccellboard2##name) == sizeof(struct CanBmsTsaccellboard1##name), "Layout mismatch"); \
+    static_assert(sizeof(struct CanBmsTsaccellboard3##name) == sizeof(struct CanBmsTsaccellboard1##name), "Layout mismatch"); \
+    static_assert(sizeof(struct CanBmsTsaccellboard4##name) == sizeof(struct CanBmsTsaccellboard1##name), "Layout mismatch"); \
+    static_assert(sizeof(struct CanBmsTsaccellboard5##name) == sizeof(struct CanBmsTsaccellboard1##name), "Layout mismatch"); \
+    static_assert(sizeof(struct CanBmsTsaccellboard6##name) == sizeof(struct CanBmsTsaccellboard1##name), "Layout mismatch")
 
 /*! \brief Frame IDs of a message, one for each cellboard. The CAN numbering starts from 1, the cellboard IDs from 0 */
-#define SERIALIZER_FRAME_IDS(NAME)                                        \
+#define SERIALIZER_FRAME_IDS(name)                                        \
     {                                                                     \
-        [CELLBOARD_ID_0] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1##NAME, \
-        [CELLBOARD_ID_1] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2##NAME, \
-        [CELLBOARD_ID_2] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3##NAME, \
-        [CELLBOARD_ID_3] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4##NAME, \
-        [CELLBOARD_ID_4] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5##NAME, \
-        [CELLBOARD_ID_5] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6##NAME, \
+        [CELLBOARD_ID_0] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1##name, \
+        [CELLBOARD_ID_1] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2##name, \
+        [CELLBOARD_ID_2] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3##name, \
+        [CELLBOARD_ID_3] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4##name, \
+        [CELLBOARD_ID_4] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5##name, \
+        [CELLBOARD_ID_5] = CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6##name, \
     }
 
 SERIALIZER_ASSERT_SAME_LAYOUT(fsm);
