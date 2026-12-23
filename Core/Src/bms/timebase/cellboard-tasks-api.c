@@ -9,6 +9,7 @@
 #include "cellboard-tasks-api.h"
 
 #include "bms-monitor-fsm.h"
+#include "can-communication-api.h"
 #include "cellboard-conf.h"
 #include "eagletrt-api.h"
 
@@ -45,6 +46,32 @@ EAGLETRT_STATIC void prv_cellboard_tasks_run_control_fsm(uint8_t task_id) {
 }
 
 /*!
+ * \brief Send the queued frames of every CAN network
+ *
+ * \param[in] task_id Unused
+ */
+EAGLETRT_STATIC void prv_cellboard_tasks_process_tx(uint8_t task_id) {
+    EAGLETRT_API_UNUSED(task_id);
+    for (enum CanCommunicationNetwork network = 0; network < CAN_COMMUNICATION_NETWORK_COUNT; ++network) {
+        // TODO: Handle return codes
+        EAGLETRT_API_UNUSED(can_communication_api_process_tx(network));
+    }
+}
+
+/*!
+ * \brief Dispatch the received frames of every CAN network
+ *
+ * \param[in] task_id Unused
+ */
+EAGLETRT_STATIC void prv_cellboard_tasks_process_rx(uint8_t task_id) {
+    EAGLETRT_API_UNUSED(task_id);
+    for (enum CanCommunicationNetwork network = 0; network < CAN_COMMUNICATION_NETWORK_COUNT; ++network) {
+        // TODO: Handle return codes
+        EAGLETRT_API_UNUSED(can_communication_api_process_rx(network));
+    }
+}
+
+/*!
  * \brief Task initializer, repeats 0 means the task runs forever
  *
  * \details The start spreads the first executions over consecutive ticks
@@ -63,6 +90,8 @@ EAGLETRT_STATIC TaskList mainboard_control_tasks = {
     TASK(CELLBOARD_TASK_RUN_ADC, CELLBOARD_TASKS_ADC_INTERVAL_MS, prv_cellboard_tasks_run_adc),
     TASK(CELLBOARD_TASK_RUN_BMS_FSM, CELLBOARD_TASKS_BMS_FSM_INTERVAL_MS, prv_cellboard_tasks_run_bms_fsm),
     TASK(CELLBOARD_TASK_RUN_CONTROL_FSM, CELLBOARD_TASKS_CONTROL_FSM_INTERVAL_MS, prv_cellboard_tasks_run_control_fsm),
+    TASK(CELLBOARD_TASK_PROCESS_TX, CELLBOARD_TASKS_PROCESS_TX_INTERVAL_MS, prv_cellboard_tasks_process_tx),
+    TASK(CELLBOARD_TASK_PROCESS_RX, CELLBOARD_TASKS_PROCESS_RX_INTERVAL_MS, prv_cellboard_tasks_process_rx),
 };
 
 enum TasksReturnCode cellboard_tasks_api_init(task_tick_callback tick_callback) {
@@ -77,7 +106,7 @@ enum TasksReturnCode cellboard_tasks_api_init(task_tick_callback tick_callback) 
     return return_code;
 }
 
-enum TasksReturnCode mainboard_tasks_api_routine(void) {
+enum TasksReturnCode cellboard_tasks_api_routine(void) {
     const enum TasksReturnCode return_code = tasks_api_routine(&cellboard_tasks_handler);
 
     // Run at every main loop iteration, only the change is logged

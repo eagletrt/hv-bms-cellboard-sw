@@ -25,7 +25,6 @@ enum CellboardFaultsReturnCode {
 };
 
 // TODO: Set LTC_CONFIGURATION, STALE_VOLTAGES and STALE_DISCHARGE_TEMPERATURES in the timeout callbacks of the BMS monitor
-// TODO: Set WATCHDOGS in the shared watchdogs pool when a watchdog cannot be started or restarted
 enum CellboardFault {
 
     CELLBOARD_FAULTS_POST_FAILED,                  /*!< The Power-On Self Test failed */

@@ -107,6 +107,12 @@
 // Run of the main control FSM
 #define CELLBOARD_TASKS_CONTROL_FSM_INTERVAL_MS (1U)
 
+// Flush of the CAN transmission queues
+#define CELLBOARD_TASKS_PROCESS_TX_INTERVAL_MS (1U)
+
+// Drain of the CAN reception queues
+#define CELLBOARD_TASKS_PROCESS_RX_INTERVAL_MS (1U)
+
 /** @} */
 
 #endif // CELLBOARD_CONF_H
