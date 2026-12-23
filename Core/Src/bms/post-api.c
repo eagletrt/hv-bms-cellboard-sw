@@ -11,12 +11,13 @@
 #include "post-api.h"
 
 #include "identity-api.h"
-#include "timebase.h"
+#include "cellboard-tasks-api.h"
+#include "cellboard-watchdogs-api.h"
 #include "bal-api.h"
+#include "bms-manager-api.h"
 #include "temp-api.h"
 #include "sensing-api.h"
 #include "discharge-temp-api.h"
-#include "programmer-api.h"
 #include "led-api.h"
 #include "volt-api.h"
 #include "can-communication-api.h"
@@ -30,7 +31,7 @@
  *
  * \param data A pointer to the initialization data
  *
- * \retval POST_RC_UNINITIALIZED if the serializer tasks cannot be initialized
+ * \retval POST_RC_UNINITIALIZED if the shared watchdogs, the serializer tasks or the cellboard tasks cannot be initialized
  * \retval POST_RC_OK otherwise
  */
 enum PostReturnCode prv_post_api_modules_init(const struct PostInitData *const data) {
@@ -40,11 +41,15 @@ enum PostReturnCode prv_post_api_modules_init(const struct PostInitData *const d
      */
     identity_api_init(data->id);
 
+    // Before the modules that use the shared watchdogs
+    if (cellboard_watchdogs_api_init(data->get_tick) != WATCHDOG_RC_OK) {
+        return POST_RC_UNINITIALIZED;
+    }
+
     /**
      * Some of the function return values can be ignored because they are either
      * always OK or some assertion can be made (like for the NULL checks)
      */
-    (void)timebase_init(1U);
     (void)bms_manager_api_init(data->spi_send, data->spi_send_receive);
     (void)volt_api_init();
     (void)temp_api_init();
@@ -52,7 +57,7 @@ enum PostReturnCode prv_post_api_modules_init(const struct PostInitData *const d
     (void)discharge_temp_api_init();
     (void)can_communication_api_init(data->can_networks);
     (void)bal_api_init();
-    (void)programmer_api_init(data->system_reset);
+    // TODO: Initialize the flash procedure when it is implemented again, it needs data->system_reset
     (void)led_api_init(data->led_set, data->led_toggle);
 
     // After the modules that give the values to send
@@ -61,11 +66,15 @@ enum PostReturnCode prv_post_api_modules_init(const struct PostInitData *const d
         return POST_RC_UNINITIALIZED;
     }
 
+    // After every module used by the tasks
+    if (cellboard_tasks_api_init(data->get_tick) != TASKS_RC_OK) {
+        return POST_RC_UNINITIALIZED;
+    }
+
     return POST_RC_OK;
 }
 
 enum PostReturnCode prv_post_api_module_setup(void) {
-    timebase_set_enable(true);
     led_api_set_enable(true);
     return POST_RC_OK;
 }

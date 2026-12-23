@@ -149,11 +149,6 @@ enum BmsManagerReturnCode bms_manager_api_init(const bms_manager_send_callback_t
     return BMS_MANAGER_RC_OK;
 }
 
-enum BmsManagerReturnCode bms_manager_api_routine(void) {
-    EAGLETRT_API_UNUSED(bms_monitor_fsm_routine());
-    return BMS_MANAGER_RC_OK;
-}
-
 enum BmsManagerReturnCode bms_manager_api_write_configuration(void) {
     // Encode the command
     uint8_t cmd[LTC6811_1_WRITE_BUFFER_SIZE(CELLBOARD_SEGMENT_LTC_COUNT)];
