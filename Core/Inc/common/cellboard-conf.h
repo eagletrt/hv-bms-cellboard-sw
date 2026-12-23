@@ -11,6 +11,19 @@
 #ifndef CELLBOARD_CONF_H
 #define CELLBOARD_CONF_H
 
+/*** ######################### VERSION ################################### ***/
+
+/**
+ * @defgroup version
+ * @brief Version of the cellboard firmware, sent via CAN
+ * {@
+ */
+#define CELLBOARD_VERSION_MAJOR (1U)
+#define CELLBOARD_VERSION_MINOR (0U)
+#define CELLBOARD_VERSION_PATCH (0U)
+
+/** @} */
+
 /*** ######################### MODULE SELECTION ########################## ***/
 
 /**

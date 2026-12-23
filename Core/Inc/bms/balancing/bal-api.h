@@ -85,22 +85,11 @@ enum BalReturnCode bal_api_pause(void);
  */
 enum BalReturnCode bal_api_resume(void);
 
-/*!
- * \brief Get a pointer to the CAN payload of the Cellboard balancing status
- *
- * \param byte_size[out] A pointer where the size of the payload in bytes is
- * stored (can be NULL)
- *
- * \return Pointer of the payload
- */
-union CanBmsMessage *bal_api_get_canlib_payload(size_t *byte_size);
-
 #else // CONF_BALANCING_MODULE_ENABLE
 
 #define bal_api_init() (BAL_OK)
 #define bal_api_set_balancing_status_handle(payload) (NULL)
 #define bal_api_set_balancing_status_handle (NULL)
-#define bal_api_get_canlib_payload(byte_size) (NULL)
 #define bal_api_is_active() (false)
 #define bal_api_is_paused() (false)
 #define bal_api_start() (BAL_OK)

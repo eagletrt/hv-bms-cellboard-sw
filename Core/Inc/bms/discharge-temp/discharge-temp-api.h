@@ -40,14 +40,4 @@ enum DischargeTempReturnCode discharge_temp_api_update_value(size_t index, celsi
  */
 const discharge_temp *discharge_temp_api_get_values(void);
 
-// TODO: update libcan
-// /*!
-//  * \brief Get a pointer to the CAN payload of the discharge resistors temperature
-//  *
-//  * \param byte_size[out] A pointer where the size of the payload in bytes is stored (can be NULL)
-//  *
-//  * \returns bms_cellboard_discharge_temperature_converted_t* A pointer to the payload
-//  */
-// bms_cellboard_discharge_temperature_converted_t *discharge_temp_api_get_canlib_payload(size_t *byte_size);
-
 #endif // DISCHARGE_TEMP_API_H

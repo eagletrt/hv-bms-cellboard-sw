@@ -31,9 +31,6 @@ enum DischargeTempReturnCode {
  */
 struct DischargeTempHandler {
     discharge_temp temperatures; /*!< The discharge resistors temperature values in °C */
-
-    // TODO: update libcan
-    // bms_cellboard_discharge_temperature_converted_t can_payload; /*!< The canlib payload used to send the discharge resistors temperature data via CAN */
 };
 
 #endif // DISCHARGE_TEMP_H

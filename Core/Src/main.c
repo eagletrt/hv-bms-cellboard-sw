@@ -46,6 +46,7 @@
 #include "volt-api.h"
 #include "can-communication.h"
 #include "can-communication-router-api.h"
+#include "serializer-tasks-api.h"
 
 /* USER CODE END Includes */
 
@@ -301,6 +302,7 @@ int main(void) {
                 .cs_exit = __enable_irq,
             } },
         .system_reset = system_reset,
+        .get_tick = HAL_GetTick,
         .cs_enter = it_cs_enter,
         .cs_exit = it_cs_exit,
         .spi_send = spi_send,
@@ -331,6 +333,7 @@ int main(void) {
     // uint32_t tick = 0;
     while (1) {
         fsm_state = fsm_run_state(fsm_state, NULL);
+        EAGLETRT_API_UNUSED(serializer_tasks_api_routine());
 
         if (last_fsm_state != fsm_state) {
             usart_log("FSM state changed: %s -> %s\r\n", fsm_state_names[last_fsm_state], fsm_state_names[fsm_state]);

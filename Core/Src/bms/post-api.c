@@ -20,6 +20,8 @@
 #include "led-api.h"
 #include "volt-api.h"
 #include "can-communication-api.h"
+#include "serializer-api.h"
+#include "serializer-tasks-api.h"
 
 /*!
  * \brief Initialize all the cellboard modules
@@ -28,7 +30,8 @@
  *
  * \param data A pointer to the initialization data
  *
- * \retval POST_RC_OK
+ * \retval POST_RC_UNINITIALIZED if the serializer tasks cannot be initialized
+ * \retval POST_RC_OK otherwise
  */
 enum PostReturnCode prv_post_api_modules_init(const struct PostInitData *const data) {
     /*
@@ -52,6 +55,12 @@ enum PostReturnCode prv_post_api_modules_init(const struct PostInitData *const d
     (void)programmer_api_init(data->system_reset);
     (void)led_api_init(data->led_set, data->led_toggle);
 
+    // After the modules that give the values to send
+    serializer_api_init();
+    if (serializer_tasks_api_init(data->get_tick) != SERIALIZER_TASKS_RC_OK) {
+        return POST_RC_UNINITIALIZED;
+    }
+
     return POST_RC_OK;
 }
 
@@ -66,6 +75,7 @@ enum PostReturnCode post_api_run(const struct PostInitData data) {
         return POST_RC_INVALID_CELLBOARD_ID;
     }
     if (data.system_reset == NULL ||
+        data.get_tick == NULL ||
         data.spi_send == NULL ||
         data.spi_send_receive == NULL ||
         data.led_set == NULL ||

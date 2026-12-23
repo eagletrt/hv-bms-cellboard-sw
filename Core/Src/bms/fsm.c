@@ -21,7 +21,6 @@ Functions and types have been generated with prefix "fsm_"
 #include "can-communication-api.h"
 #include "post-api.h"
 #include "timebase.h"
-#include "identity-api.h"
 #include "bal-api.h"
 #include "programmer-api.h"
 #include "led-api.h"
@@ -44,12 +43,17 @@ fsm_state_func_t *const fsm_state_table[FSM_NUM_STATES] = {
 // Table of transition functions
 transition_func_t *const fsm_transition_table[FSM_NUM_STATES][FSM_NUM_STATES] = {
     /* states:       init                     , idle                     , fatal                    , flash                    , discharge                , cooldown                  */
-    /* init      */ { NULL, fsm_start, fsm_handle_init_error, NULL, NULL, NULL },
-    /* idle      */ { NULL, NULL, fsm_handle_fatal_error, fsm_start_flash_procedure, fsm_start_discharge, NULL },
-    /* fatal     */ { NULL, NULL, NULL, fsm_start_flash_procedure, NULL, NULL },
-    /* flash     */ { NULL, fsm_stop_flash_procedure, fsm_handle_fatal_error, NULL, NULL, NULL },
-    /* discharge */ { NULL, fsm_stop_discharge, fsm_handle_fatal_error, NULL, NULL, fsm_start_cooldown },
-    /* cooldown  */ { NULL, fsm_stop_discharge, fsm_handle_fatal_error, NULL, fsm_restart_discharge, NULL },
+    /* init      */ { NULL, fsm_start,                fsm_handle_init_error,  NULL,                      NULL,                  NULL               },
+    /* idle      */
+     { NULL, NULL,                     fsm_handle_fatal_error, fsm_start_flash_procedure, fsm_start_discharge,   NULL               },
+    /* fatal     */
+     { NULL, NULL,                     NULL,                   fsm_start_flash_procedure, NULL,                  NULL               },
+    /* flash     */
+     { NULL, fsm_stop_flash_procedure, fsm_handle_fatal_error, NULL,                      NULL,                  NULL               },
+    /* discharge */
+     { NULL, fsm_stop_discharge,       fsm_handle_fatal_error, NULL,                      NULL,                  fsm_start_cooldown },
+    /* cooldown  */
+     { NULL, fsm_stop_discharge,       fsm_handle_fatal_error, NULL,                      fsm_restart_discharge, NULL               },
 };
 
 // Triggered event
@@ -516,46 +520,6 @@ fsm_state_t fsm_run_state(fsm_state_t cur_state, fsm_state_data *data) {
 /*** USER CODE BEGIN FUNCTIONS ***/
 fsm_state_t fsm_get_status(void) {
     return fsm_handler.fsm_state;
-}
-
-union CanBmsMessage *fsm_get_status_canlib_payload(size_t *byte_size) {
-    enum CellboardId cellboard = identity_api_get_cellboard_id();
-    uint32_t can_byte_size[] = {
-        can_bms_byte_size_tsaccellboard1fsm,
-        can_bms_byte_size_tsaccellboard2fsm,
-        can_bms_byte_size_tsaccellboard3fsm,
-        can_bms_byte_size_tsaccellboard4fsm,
-        can_bms_byte_size_tsaccellboard5fsm,
-        can_bms_byte_size_tsaccellboard6fsm
-    };
-    if (byte_size != NULL) {
-        *byte_size = can_byte_size[cellboard];
-    }
-
-    union CanBmsMessage *payload = &fsm_handler.libcan_message_status;
-    switch (cellboard) {
-        case CELLBOARD_ID_0:
-            payload->tsaccellboard1fsm.status = fsm_handler.fsm_state;
-            break;
-        case CELLBOARD_ID_1:
-            payload->tsaccellboard2fsm.status = fsm_handler.fsm_state;
-            break;
-        case CELLBOARD_ID_2:
-            payload->tsaccellboard3fsm.status = fsm_handler.fsm_state;
-            break;
-        case CELLBOARD_ID_3:
-            payload->tsaccellboard4fsm.status = fsm_handler.fsm_state;
-            break;
-        case CELLBOARD_ID_4:
-            payload->tsaccellboard5fsm.status = fsm_handler.fsm_state;
-            break;
-        case CELLBOARD_ID_5:
-            payload->tsaccellboard6fsm.status = fsm_handler.fsm_state;
-            break;
-        default:
-            break;
-    }
-    return payload;
 }
 
 /*** USER CODE END FUNCTIONS ***/
