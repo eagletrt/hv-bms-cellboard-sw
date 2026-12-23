@@ -23,7 +23,7 @@
 
 EAGLETRT_STATIC struct BmsMonitorFsmHandler bms_monitor_handler;
 
-const char *const bms_monitor_fsm_state_names[BMS_MONITOR_FSM_STATE_COUNT] = {
+EAGLETRT_STATIC const char *const bms_monitor_fsm_state_names[BMS_MONITOR_FSM_STATE_COUNT] = {
     [BMS_MONITOR_FSM_STATE_INIT] = "init",
     [BMS_MONITOR_FSM_STATE_START_VOLT_CONVERSION] = "start_volt_conversion",
     [BMS_MONITOR_FSM_STATE_VOLT_WRITE_CONFIGURATION] = "volt_write_configuration",
@@ -117,7 +117,7 @@ EAGLETRT_STATIC void prv_bms_monitor_configuration_timeout(void *context) {
 }
 
 /*!
- * \brief Initialize and start a group of watchdogs
+ * \brief Initialize a group of watchdogs without starting them
  *
  * \param watchdogs The array of watchdogs, one for each register
  * \param timeouts The array of time-outs counters, one for each register
@@ -125,22 +125,36 @@ EAGLETRT_STATIC void prv_bms_monitor_configuration_timeout(void *context) {
  * \param timeout_ms The time after which the watchdogs time-out in ms
  * \param callback The function executed when a watchdog times-out
  *
- * \retval true if all the watchdogs are running
+ * \retval true if all the watchdogs are initialized
  * \retval false otherwise
  */
-EAGLETRT_STATIC bool prv_bms_monitor_start_watchdogs(
+EAGLETRT_STATIC bool prv_bms_monitor_init_watchdogs(
     struct Watchdog *const watchdogs,
     uint16_t *const timeouts,
     const size_t count,
     const uint32_t timeout_ms,
     const watchdog_timeout_callback callback) {
     for (size_t i = 0U; i < count; ++i) {
-        if (watchdogs_api_init_watchdog(&watchdogs[i], timeout_ms, callback, &timeouts[i]) != WATCHDOG_RC_OK ||
-            cellboard_watchdogs_start(&watchdogs[i]) != WATCHDOG_RC_OK) {
+        if (watchdogs_api_init_watchdog(&watchdogs[i], timeout_ms, callback, &timeouts[i]) != WATCHDOG_RC_OK) {
             return false;
         }
     }
     return true;
+}
+
+/*!
+ * \brief Start a group of watchdogs
+ *
+ * \details If a watchdog cannot be started its values are considered not valid until it is
+ * restarted by a correct read
+ *
+ * \param watchdogs The array of watchdogs, one for each register
+ * \param count The number of registers
+ */
+EAGLETRT_STATIC void prv_bms_monitor_start_watchdogs(struct Watchdog *const watchdogs, const size_t count) {
+    for (size_t i = 0U; i < count; ++i) {
+        (void)cellboard_watchdogs_start(&watchdogs[i]);
+    }
 }
 
 /*!
@@ -163,6 +177,19 @@ EAGLETRT_STATIC bool prv_bms_monitor_are_values_updated(
         }
     }
     return true;
+}
+
+/*!
+ * \brief Check if the configuration of the LTCs is confirmed
+ *
+ * \retval true if the configuration was confirmed and its watchdog is not timed out
+ * \retval false otherwise
+ */
+EAGLETRT_STATIC bool prv_bms_monitor_is_configuration_valid(void) {
+    return prv_bms_monitor_are_values_updated(
+        &bms_monitor_handler.configuration_watchdog,
+        &bms_monitor_handler.configuration_saved,
+        1U);
 }
 
 /*!
@@ -222,6 +249,11 @@ EAGLETRT_STATIC void prv_bms_monitor_read_open_wire_voltages(const enum BmsManag
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_init(void *data) {
     EAGLETRT_API_UNUSED(data);
+
+    prv_bms_monitor_start_watchdogs(bms_monitor_handler.voltage_watchdogs, BMS_MANAGER_VOLTAGE_REGISTER_COUNT);
+    prv_bms_monitor_start_watchdogs(bms_monitor_handler.temperature_watchdogs, BMS_MANAGER_TEMPERATURE_REGISTER_COUNT);
+    prv_bms_monitor_start_watchdogs(bms_monitor_handler.open_wire_watchdogs, BMS_MANAGER_VOLTAGE_REGISTER_COUNT);
+    prv_bms_monitor_start_watchdogs(&bms_monitor_handler.configuration_watchdog, 1U);
 }
 
 EAGLETRT_STATIC void prv_bms_monitor_fsm_do_start_volt_conversion(void *data) {
@@ -462,36 +494,39 @@ enum FSMReturnCode bms_monitor_fsm_init(void) {
         bms_monitor_fsm_states,
         BMS_MONITOR_FSM_STATE_COUNT,
         BMS_MONITOR_FSM_STATE_INIT);
+
+    bms_monitor_handler.fsm_state = BMS_MONITOR_FSM_STATE_COUNT;
+
     if (code != FSM_RC_OK) {
         return code;
     }
 
-    const bool are_watchdogs_started =
-        prv_bms_monitor_start_watchdogs(
+    const bool are_watchdogs_initialized =
+        prv_bms_monitor_init_watchdogs(
             bms_monitor_handler.voltage_watchdogs,
             bms_monitor_handler.voltage_timeouts,
             BMS_MANAGER_VOLTAGE_REGISTER_COUNT,
             CELLBOARD_VOLTAGE_UPDATE_TIMEOUT,
             prv_bms_monitor_voltage_timeout) &&
-        prv_bms_monitor_start_watchdogs(
+        prv_bms_monitor_init_watchdogs(
             bms_monitor_handler.temperature_watchdogs,
             bms_monitor_handler.temperature_timeouts,
             BMS_MANAGER_TEMPERATURE_REGISTER_COUNT,
             CELLBOARD_DISCHARGE_TEMP_UPDATE_TIMEOUT,
             prv_bms_monitor_temperature_timeout) &&
-        prv_bms_monitor_start_watchdogs(
+        prv_bms_monitor_init_watchdogs(
             bms_monitor_handler.open_wire_watchdogs,
             bms_monitor_handler.open_wire_timeouts,
             BMS_MANAGER_VOLTAGE_REGISTER_COUNT,
             CELLBOARD_OPEN_WIRE_UPDATE_TIMEOUT,
             prv_bms_monitor_open_wire_timeout) &&
-        prv_bms_monitor_start_watchdogs(
+        prv_bms_monitor_init_watchdogs(
             &bms_monitor_handler.configuration_watchdog,
             &bms_monitor_handler.configuration_timeouts,
             1U,
             CELLBOARD_CONFIGURATION_UPDATE_TIMEOUT,
             prv_bms_monitor_configuration_timeout);
-    return are_watchdogs_started ? FSM_RC_OK : FSM_RC_NULL_POINTER;
+    return are_watchdogs_initialized ? FSM_RC_OK : FSM_RC_NULL_POINTER;
 }
 
 enum FSMReturnCode bms_monitor_fsm_routine(void) {
@@ -501,6 +536,13 @@ enum FSMReturnCode bms_monitor_fsm_routine(void) {
 
 enum BmsMonitorFsmState bms_monitor_fsm_get_state(void) {
     return bms_monitor_handler.fsm_state;
+}
+
+const char *bms_monitor_fsm_get_state_name(const enum BmsMonitorFsmState state) {
+    if (state >= BMS_MONITOR_FSM_STATE_COUNT) {
+        return "unknown";
+    }
+    return bms_monitor_fsm_state_names[state];
 }
 
 uint16_t bms_monitor_fsm_get_error_count(const enum BmsManagerReturnCode code) {
@@ -535,21 +577,32 @@ uint16_t bms_monitor_fsm_get_configuration_timeout_count(void) {
     return bms_monitor_handler.configuration_timeouts;
 }
 
-bool bms_monitor_fsm_is_data_valid(void) {
-    return prv_bms_monitor_are_values_updated(
+bool bms_monitor_fsm_are_voltages_valid(void) {
+    return prv_bms_monitor_is_configuration_valid() &&
+           prv_bms_monitor_are_values_updated(
                bms_monitor_handler.voltage_watchdogs,
                bms_monitor_handler.voltage_saved,
-               BMS_MANAGER_VOLTAGE_REGISTER_COUNT) &&
+               BMS_MANAGER_VOLTAGE_REGISTER_COUNT);
+}
+
+bool bms_monitor_fsm_are_temperatures_valid(void) {
+    return prv_bms_monitor_is_configuration_valid() &&
            prv_bms_monitor_are_values_updated(
                bms_monitor_handler.temperature_watchdogs,
                bms_monitor_handler.temperature_saved,
-               BMS_MANAGER_TEMPERATURE_REGISTER_COUNT) &&
+               BMS_MANAGER_TEMPERATURE_REGISTER_COUNT);
+}
+
+bool bms_monitor_fsm_are_open_wires_valid(void) {
+    return prv_bms_monitor_is_configuration_valid() &&
            prv_bms_monitor_are_values_updated(
                bms_monitor_handler.open_wire_watchdogs,
                bms_monitor_handler.open_wire_saved,
-               BMS_MANAGER_VOLTAGE_REGISTER_COUNT) &&
-           prv_bms_monitor_are_values_updated(
-               &bms_monitor_handler.configuration_watchdog,
-               &bms_monitor_handler.configuration_saved,
-               1U);
+               BMS_MANAGER_VOLTAGE_REGISTER_COUNT);
+}
+
+bool bms_monitor_fsm_is_data_valid(void) {
+    return bms_monitor_fsm_are_voltages_valid() &&
+           bms_monitor_fsm_are_temperatures_valid() &&
+           bms_monitor_fsm_are_open_wires_valid();
 }

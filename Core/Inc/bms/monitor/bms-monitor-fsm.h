@@ -56,9 +56,6 @@ enum BmsMonitorFsmState {
     BMS_MONITOR_FSM_STATE_COUNT
 };
 
-/*! \brief State human-readable names */
-extern const char *const bms_monitor_fsm_state_names[BMS_MONITOR_FSM_STATE_COUNT];
-
 /*!
  * \brief Type definition for the BMS monitor structure handler
  *
@@ -85,13 +82,15 @@ struct BmsMonitorFsmHandler {
 };
 
 /*!
- * \brief Initialize the FSM and start the watchdogs
+ * \brief Initialize the FSM and the watchdogs
  *
- * \attention This function has to be called before bms_monitor_fsm_routine and after
- * the initialization of the shared cellboard watchdogs
+ * \details The watchdogs are started by the init state, during the first call to bms_monitor_fsm_routine
+ *
+ * \attention This function has to be called before bms_monitor_fsm_routine. The shared cellboard
+ * watchdogs have to be initialized before the first call to bms_monitor_fsm_routine
  *
  * \retval FSM_RC_OK if the initialization is successful
- * \retval FSM_RC_NULL_POINTER if the watchdogs could not be started
+ * \retval FSM_RC_NULL_POINTER if the watchdogs could not be initialized
  * \retval FSM_RC_INVALID_MACHINE if the list of states is not valid
  * \retval FSM_RC_INVALID_TRANSITION if a transition is not valid
  */
@@ -114,6 +113,15 @@ enum FSMReturnCode bms_monitor_fsm_routine(void);
  * \returns enum BmsMonitorFsmState The FSM status
  */
 enum BmsMonitorFsmState bms_monitor_fsm_get_state(void);
+
+/*!
+ * \brief Get the human-readable name of a state
+ *
+ * \param state The state to get the name of
+ *
+ * \returns const char* The name of the state, "unknown" if the state is not valid
+ */
+const char *bms_monitor_fsm_get_state_name(enum BmsMonitorFsmState state);
 
 /*!
  * \brief Get how many times an error was returned by the BMS manager since the initialization
@@ -170,6 +178,42 @@ uint16_t bms_monitor_fsm_get_open_wire_timeout_count(enum BmsManagerVoltageRegis
  * \returns uint16_t The number of time-outs
  */
 uint16_t bms_monitor_fsm_get_configuration_timeout_count(void);
+
+/*!
+ * \brief Check if the cells voltages can currently be trusted
+ *
+ * \details The voltages of every register and the configuration of the LTCs must have been
+ * updated correctly at least once and none of their watchdogs must be timed out
+ *
+ * \attention The time-outs are detected only if the routine of the shared cellboard watchdogs is running
+ *
+ * \retval true if the cells voltages are valid
+ * \retval false otherwise
+ */
+bool bms_monitor_fsm_are_voltages_valid(void);
+
+/*!
+ * \brief Check if the discharge temperatures can currently be trusted
+ *
+ * \details See bms_monitor_fsm_are_voltages_valid
+ *
+ * \retval true if the discharge temperatures are valid
+ * \retval false otherwise
+ */
+bool bms_monitor_fsm_are_temperatures_valid(void);
+
+/*!
+ * \brief Check if the open wire voltages can currently be trusted
+ *
+ * \details See bms_monitor_fsm_are_voltages_valid, an update is valid only if both the
+ * pull-up and the following pull-down voltages are read correctly
+ *
+ * \attention This does not tell if there are open wires, only if the voltages used to detect them are valid
+ *
+ * \retval true if the open wire voltages are valid
+ * \retval false otherwise
+ */
+bool bms_monitor_fsm_are_open_wires_valid(void);
 
 /*!
  * \brief Check if the data read from the LTCs can currently be trusted
