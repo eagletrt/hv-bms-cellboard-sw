@@ -27,15 +27,6 @@
 enum BmsManagerReturnCode bms_manager_api_init(bms_manager_send_callback_t send, bms_manager_send_receive_callback_t send_receive);
 
 /*!
- * \brief Routine that handles the communication with the BMS monitor
- *
- * \details This function should be called periodically with a certain interval
- *
- * \retval BMS_MANAGER_RC_OK
- */
-enum BmsManagerReturnCode bms_manager_api_routine(void);
-
-/*!
  * \brief Write the configuration registers of the BMS monitor
  *
  * \attention This function does not ensure that the data is correctly stored inside the LTCs

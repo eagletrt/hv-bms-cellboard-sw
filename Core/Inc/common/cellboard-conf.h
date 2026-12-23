@@ -90,4 +90,23 @@
 
 /** @} */
 
+/*** ######################### TASKS INTERVALS ########################### ***/
+
+/**
+ * @defgroup tasks_intervals
+ * @brief Intervals of the cellboard tasks in ms
+ * {@
+ */
+
+// Start of the temperatures ADC conversion
+#define CELLBOARD_TASKS_ADC_INTERVAL_MS (10U)
+
+// Run of the BMS monitor FSM
+#define CELLBOARD_TASKS_BMS_FSM_INTERVAL_MS (2U)
+
+// Run of the main control FSM
+#define CELLBOARD_TASKS_CONTROL_FSM_INTERVAL_MS (1U)
+
+/** @} */
+
 #endif // CELLBOARD_CONF_H
