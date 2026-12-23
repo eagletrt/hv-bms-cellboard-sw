@@ -26,12 +26,12 @@ enum DischargeTempReturnCode discharge_temp_api_init(void);
  * \brief Update a single temperature value of the discharge resistors
  *
  * \param index The index of the value to update
- * \param value The value read from the ADC in V
+ * \param value The new value in °C
  *
  * \retval DISCHARGE_TEMP_RC_OUT_OF_BOUNDS if the index is greater than the total number of values
  * \retval DISCHARGE_TEMP_RC_OK otherwise
  */
-enum DischargeTempReturnCode discharge_temp_api_update_value(size_t index, volt value);
+enum DischargeTempReturnCode discharge_temp_api_update_value(size_t index, celsius value);
 
 /*!
  * \brief Get a pointer to the array where the discharge temperature values are stored

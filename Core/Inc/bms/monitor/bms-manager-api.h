@@ -14,8 +14,6 @@
 #include "cellboard-conf.h"
 #include "cellboard-def.h"
 
-#ifdef CONF_BMS_MANAGER_MODULE_ENABLE
-
 /*!
  * \brief Initialize the bms manager internal handler structure
  *
@@ -23,6 +21,7 @@
  * \param send_receive A pointer to the callback used to send and receive data via SPI
  *
  * \retval BMS_MANAGER_RC_NULL_POINTER if the send/receive callback pointer is NULL
+ * \retval BMS_MANAGER_RC_ERROR if the BMS monitor FSM could not be initialized
  * \retval BMS_MANAGER_RC_OK if the handler is initialized correctly
  */
 enum BmsManagerReturnCode bms_manager_api_init(bms_manager_send_callback_t send, bms_manager_send_receive_callback_t send_receive);
@@ -53,8 +52,12 @@ enum BmsManagerReturnCode bms_manager_api_write_configuration(void);
 /*!
  * \brief Read the configuration registers from the BMS monitor
  *
+ * \details The discharge cells and the reference bit are compared with the last configuration sent,
+ * the GPIOs and the discharge timer are ignored because they are changed by the LTCs
+ *
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_DECODE_ERROR if there was an error while decoding the received data
+ * \retval BMS_MANAGER_RC_CONFIGURATION_ERROR if the configuration does not match the last one sent
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
  * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
  * \retval BMS_MANAGER_RC_ERROR if an unkown error happens
@@ -64,6 +67,9 @@ enum BmsManagerReturnCode bms_manager_api_read_configuration(void);
 
 /*!
  * \brief Start the cells voltage ADC conversion
+ *
+ * \details The registers are cleared before starting the conversion, so that a conversion
+ * that never started is detected when reading the values
  *
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
@@ -76,6 +82,9 @@ enum BmsManagerReturnCode bms_manager_api_start_volt_conversion(void);
 /*!
  * \brief Start the discharge resistors temperatures ADC conversion
  *
+ * \details The registers are cleared before starting the conversion, so that a conversion
+ * that never started is detected when reading the values
+ *
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
  * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
@@ -86,6 +95,9 @@ enum BmsManagerReturnCode bms_manager_api_start_temp_conversion(void);
 
 /*!
  * \brief Start the open wire ADC conversion
+ *
+ * \details The registers are cleared before starting the conversion, so that a conversion
+ * that never started is detected when reading the values
  *
  * \param pull_up Pull-up/pull-down option to select
  *
@@ -114,6 +126,7 @@ enum BmsManagerReturnCode bms_manager_api_poll_conversion_status(void);
  * \param reg The register to read from
  *
  * \retval BMS_MANAGER_RC_DECODE_ERROR if there was an error while decoding the data
+ * \retval BMS_MANAGER_RC_CONVERSION_ERROR if the register does not contain the result of a conversion, the values are not updated
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
  * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
@@ -128,6 +141,7 @@ enum BmsManagerReturnCode bms_manager_api_read_voltages(enum BmsManagerVoltageRe
  * \param reg The register to read from
  *
  * \retval BMS_MANAGER_RC_DECODE_ERROR if there was an error while decoding the data
+ * \retval BMS_MANAGER_RC_CONVERSION_ERROR if the register does not contain the result of a conversion, the values are not updated
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
  * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
@@ -143,6 +157,7 @@ enum BmsManagerReturnCode bms_manager_api_read_temperatures(enum BmsManagerTempe
  * \param op The type of operation completed before the readings (Pull-up/Pull-down)
  *
  * \retval BMS_MANAGER_RC_DECODE_ERROR if there was an error while decoding the data
+ * \retval BMS_MANAGER_RC_CONVERSION_ERROR if the register does not contain the result of a conversion, the values are not updated
  * \retval BMS_MANAGER_RC_ENCODE_ERROR if there was an error while encoding the command
  * \retval BMS_MANAGER_RC_COMMUNICATION_ERROR if there is an error during the transmission of the data
  * \retval BMS_MANAGER_RC_BUSY if the peripherial is busy
@@ -180,75 +195,5 @@ enum BmsManagerReturnCode bms_manager_api_set_discharge_cells(bit_flag32 cells);
  * \returns bit_flag32 The bitmask where the n-th bit represent the n-th cell (up to 32)
  */
 bit_flag32 bms_manager_api_get_discharge_cells(void);
-
-#ifdef CONF_BMS_MANAGER_STRINGS_ENABLE
-
-/*!
- * \brief Get a formatted string representation of the LTC6811 configuration
- *
- * \param config The configuration of the chip
- * \param out[out] The output string
- * \param size The maximum size of the output string
- *
- * \returns int The number of byte written inside the string or -1 on error
- */
-int bms_manager_api_get_config_string(
-    const Ltc6811Cfgr config,
-    char *const out,
-    const size_t size);
-
-/*!
- * \brief Get a formatted string representation of the requested config for a single LTC
- *
- * \param ltc The chip to get the config from
- * \param out[out] The output string
- * \param size The maximum size of the output string
- *
- * \returns int The number of byte written inside the string or -1 on error
- */
-int bms_manager_api_get_requested_config_string(
-    const size_t ltc,
-    char *const out,
-    const size_t size);
-
-/*!
- * \brief Get a formatted string representation of the actual config for a single LTC
- *
- * \param ltc The chip to get the config from
- * \param out[out] The output string
- * \param size The maximum size of the output string
- *
- * \returns int The number of byte written inside the string or -1 on error
- */
-int bms_manager_api_get_actual_config_string(
-    const size_t ltc,
-    char *const out,
-    const size_t size);
-
-#else // CONF_BMS_MANAGER_STRINGS_ENABLE
-
-#define bms_manager_api_get_config_string(config, out, size) (0)
-#define bms_manager_api_get_requested_config_string(config, out, size) (0)
-#define bms_manager_api_get_actual_config_string(config, out, size) (0)
-
-#endif // CONF_BMS_MANAGER_STRINGS_ENABLE
-
-#else // CONF_BMS_MANAGER_MODULE_ENABLE
-
-#define bms_manager_api_init(send, send_receive) (BMS_MANAGER_RC_OK)
-#define bms_manager_api_routine() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_write_configuration() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_read_configuration() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_start_volt_conversion() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_start_temp_conversion() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_start_open_wire_conversion() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_poll_conversion_status() (BMS_MANAGER_RC_OK)
-#define bms_manager_api_read_voltages(reg) (BMS_MANAGER_RC_OK)
-#define bms_manager_api_read_temperatures(reg, op) (BMS_MANAGER_RC_OK)
-#define bms_manager_api_check_open_wire() (0U)
-#define bms_manager_api_set_discharge_cells(cells) (BMS_MANAGER_RC_OK)
-#define bms_manager_api_get_discharge_cells() (0U)
-
-#endif // CONF_BMS_MANAGER_MODULE_ENABLE
 
 #endif // BMS_MANAGER_API_H

@@ -111,12 +111,9 @@ struct Task {
  *
  * \attention This struct should not be used outside of this module
  *
- * \param fsm_event Event used to start an operation of the BMS monitor
  * \param tasks List of tasks
  */
 struct TaskHandler {
-    bms_monitor_fsm_event_data_t fsm_event;
-
     struct Task tasks[TASKS_COUNT];
 };
 
