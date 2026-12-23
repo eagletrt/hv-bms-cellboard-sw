@@ -133,6 +133,7 @@ fsm_state_t fsm_do_init(fsm_state_data *data) {
             next_state = FSM_STATE_IDLE;
             break;
         default:
+            // TODO: Set CELLBOARD_FAULTS_POST_FAILED
             next_state = FSM_STATE_FATAL;
             break;
     }
@@ -156,6 +157,8 @@ fsm_state_t fsm_do_idle(fsm_state_data *data) {
 
     /*** USER CODE BEGIN DO_IDLE ***/
     EAGLETRT_API_UNUSED(data);
+
+    // TODO: Go to the fatal state if a cellboard fault is set (also from the discharge and cooldown states)
 
     (void)timebase_routine();
     for (enum CanCommunicationNetwork network = 0; network < CAN_COMMUNICATION_NETWORK_COUNT; ++network) {

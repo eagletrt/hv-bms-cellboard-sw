@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "cellboard-def.h"
+#include "cellboard-faults-api.h"
 #include "temp-api.h"
 #include "eagletrt-api.h"
 
@@ -57,9 +58,19 @@ enum SensingReturnCode sensing_api_init(const sensing_set_mux_address_callback s
 }
 
 enum SensingReturnCode sensing_api_start_conversion(void) {
+    // TODO: Use a watchdog of the shared pool, the fault is not set if this function is no longer called
     if (sensing_handler.busy) {
+        if (sensing_handler.busy_count < SENSING_MAX_BUSY_COUNT) {
+            ++sensing_handler.busy_count;
+        }
+        if (sensing_handler.busy_count >= SENSING_MAX_BUSY_COUNT) {
+            EAGLETRT_API_UNUSED(cellboard_faults_api_set(CELLBOARD_FAULTS_STALE_CELL_TEMPERATURES));
+        }
         return SENSING_RC_BUSY;
     }
+    sensing_handler.busy_count = 0U;
+    EAGLETRT_API_UNUSED(cellboard_faults_api_reset(CELLBOARD_FAULTS_STALE_CELL_TEMPERATURES));
+
     // Set busy flag
     sensing_handler.busy = true;
 

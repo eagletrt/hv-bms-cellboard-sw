@@ -43,6 +43,9 @@ extern FDCAN_HandleTypeDef hfdcan1;
 /** @brief Redefinition of CAN hanler structure */
 #define HCAN_BMS hfdcan1
 
+/*! \brief Number of consecutive failed transmissions after which the CAN communication fault is set */
+#define FDCAN_MAX_TRANSMISSION_ERRORS (5U)
+
 /* USER CODE END Private defines */
 
 void MX_FDCAN1_Init(void);
@@ -65,4 +68,3 @@ enum CanCommunicationReturnCode fdcan_send_bms(const struct CanCommunicationFram
 #endif
 
 #endif /* __FDCAN_H__ */
-
