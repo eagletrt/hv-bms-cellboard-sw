@@ -12,23 +12,31 @@
 #include "can-communication-api.h"
 #include "cellboard-conf.h"
 #include "eagletrt-api.h"
+#include "sensing-api.h"
+#include "led-api.h"
+#include "tasks.h"
 
+/*! \brief Handler of the cellboard tasks */
 EAGLETRT_STATIC struct TasksHandler cellboard_tasks_handler;
 
 /*! \brief Return code of the last routine, used to log only its changes */
 EAGLETRT_STATIC enum TasksReturnCode cellboard_tasks_last_routine_rc;
 
+/*! \brief Function that returns the current tick in ms, used by the LED task */
+EAGLETRT_STATIC task_tick_callback cellboard_tasks_get_tick;
+
 /*!
- * \brief 
+ * \brief Start the ADC conversion of the cell temperatures
  *
  * \param[in] task_id Unused
  */
 EAGLETRT_STATIC void prv_cellboard_tasks_run_adc(uint8_t task_id) {
     EAGLETRT_API_UNUSED(task_id);
+    sensing_api_start_conversion();
 }
 
 /*!
- * \brief 
+ * \brief Run a step of the BMS monitor FSM, which communicates with the LTCs
  *
  * \param[in] task_id Unused
  */
@@ -36,8 +44,11 @@ EAGLETRT_STATIC void prv_cellboard_tasks_run_bms_fsm(uint8_t task_id) {
     EAGLETRT_API_UNUSED(task_id);
     bms_monitor_fsm_routine();
 }
+
 /*!
- * \brief 
+ * \brief Run the main control FSM
+ *
+ * \attention Not implemented yet, the FSM is still run by the main loop
  *
  * \param[in] task_id Unused
  */
@@ -72,9 +83,23 @@ EAGLETRT_STATIC void prv_cellboard_tasks_process_rx(uint8_t task_id) {
 }
 
 /*!
+ * \brief Update the state of the LED
+ *
+ * \param[in] task_id Unused
+ */
+EAGLETRT_STATIC void prv_cellboard_tasks_led(uint8_t task_id) {
+    EAGLETRT_API_UNUSED(task_id);
+    led_api_routine(cellboard_tasks_get_tick());
+}
+
+/*!
  * \brief Task initializer, repeats 0 means the task runs forever
  *
  * \details The start spreads the first executions over consecutive ticks
+ *
+ * \param id The ID of the task
+ * \param period The interval between two executions in ms
+ * \param fn The function executed by the task
  */
 #define TASK(id, period, fn)          \
     [(id)] = {                        \
@@ -86,12 +111,14 @@ EAGLETRT_STATIC void prv_cellboard_tasks_process_rx(uint8_t task_id) {
         .start = (id),                \
     }
 
-EAGLETRT_STATIC TaskList mainboard_control_tasks = {
+/*! \brief List of the cellboard tasks, indexed by \ref CellboardTasksID */
+EAGLETRT_STATIC TaskList cellboard_control_tasks = {
     TASK(CELLBOARD_TASK_RUN_ADC, CELLBOARD_TASKS_ADC_INTERVAL_MS, prv_cellboard_tasks_run_adc),
     TASK(CELLBOARD_TASK_RUN_BMS_FSM, CELLBOARD_TASKS_BMS_FSM_INTERVAL_MS, prv_cellboard_tasks_run_bms_fsm),
     TASK(CELLBOARD_TASK_RUN_CONTROL_FSM, CELLBOARD_TASKS_CONTROL_FSM_INTERVAL_MS, prv_cellboard_tasks_run_control_fsm),
     TASK(CELLBOARD_TASK_PROCESS_TX, CELLBOARD_TASKS_PROCESS_TX_INTERVAL_MS, prv_cellboard_tasks_process_tx),
     TASK(CELLBOARD_TASK_PROCESS_RX, CELLBOARD_TASKS_PROCESS_RX_INTERVAL_MS, prv_cellboard_tasks_process_rx),
+    TASK(CELLBOARD_TASK_LED, CELLBOARD_TASKS_LED_INTERVAL_MS, prv_cellboard_tasks_led)
 };
 
 enum TasksReturnCode cellboard_tasks_api_init(task_tick_callback tick_callback) {
@@ -99,9 +126,11 @@ enum TasksReturnCode cellboard_tasks_api_init(task_tick_callback tick_callback) 
         return TASKS_RC_NULL_POINTER;
     }
 
+    cellboard_tasks_get_tick = tick_callback;
+
     cellboard_tasks_last_routine_rc = TASKS_RC_OK;
 
-    const enum TasksReturnCode return_code = tasks_api_init(&cellboard_tasks_handler, mainboard_control_tasks, CELLBOARD_TASKS_COUNT, tick_callback);
+    const enum TasksReturnCode return_code = tasks_api_init(&cellboard_tasks_handler, cellboard_control_tasks, CELLBOARD_TASKS_COUNT, tick_callback);
 
     return return_code;
 }

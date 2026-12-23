@@ -42,8 +42,6 @@ extern TIM_HandleTypeDef htim7;
 
 /** @brief Error timer definition */
 #define HTIM_ERROR htim6
-/** @brief Timebase timer definition */
-#define HTIM_TIMEBASE htim7
 
 #define _M_GET_TIM_APB_PLACEMENT(__HANDLE__) (((__HANDLE__)->Instance < (TIM_TypeDef *)APB2PERIPH_BASE) ? 1U : 0U)
 
@@ -72,4 +70,3 @@ uint32_t TIM_GetInternalClkFreq(TIM_HandleTypeDef *htim);
 #endif
 
 #endif /* __TIM_H__ */
-

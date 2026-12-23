@@ -36,6 +36,8 @@
 #include <time.h>
 #include "cellboard-conf.h"
 #include "cellboard-def.h"
+#include "cellboard-tasks-api.h"
+#include "cellboard-watchdogs-api.h"
 #include "fsm.h"
 #include "stm32g4xx_it.h"
 #include "post.h"
@@ -285,11 +287,6 @@ int main(void) {
     usart_log("\033[2J");
 #endif // CONF_DEMO_ENABLE
 
-    /**
-   * Start the timer used to increment the timebase internal counter
-   */
-    HAL_TIM_Base_Start_IT(&HTIM_TIMEBASE);
-
     fsm_state_t fsm_state = FSM_STATE_INIT;
 
     // Prepare data for the POST procedure
@@ -333,6 +330,10 @@ int main(void) {
     // uint32_t tick = 0;
     while (1) {
         fsm_state = fsm_run_state(fsm_state, NULL);
+
+        // The watchdogs are checked after the tasks that restart them
+        EAGLETRT_API_UNUSED(cellboard_tasks_api_routine());
+        EAGLETRT_API_UNUSED(cellboard_watchdogs_api_routine());
         EAGLETRT_API_UNUSED(serializer_tasks_api_routine());
 
         if (last_fsm_state != fsm_state) {

@@ -24,7 +24,6 @@ enum CellboardFaultsReturnCode {
     CELLBOARD_FAULTS_RC_INVALID_FAULT, /*!< The given fault does not exist */
 };
 
-// TODO: Set LTC_CONFIGURATION, STALE_VOLTAGES and STALE_DISCHARGE_TEMPERATURES in the timeout callbacks of the BMS monitor
 enum CellboardFault {
 
     CELLBOARD_FAULTS_POST_FAILED,                  /*!< The Power-On Self Test failed */

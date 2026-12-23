@@ -17,6 +17,8 @@
 #include "bms-manager-api.h"
 #include "bms-manager.h"
 #include "cellboard-def.h"
+#include "cellboard-faults-api.h"
+#include "cellboard-watchdogs-api.h"
 #include "eagletrt-api.h"
 #include "eagletrt-fsm-api.h"
 #include "watchdogs-api.h"
@@ -87,6 +89,7 @@ EAGLETRT_STATIC bool prv_bms_monitor_report_error(enum BmsManagerReturnCode r_co
  */
 EAGLETRT_STATIC void prv_bms_monitor_voltage_timeout(void *context) {
     prv_bms_monitor_increment_counter(context);
+    EAGLETRT_API_UNUSED(cellboard_faults_api_set(CELLBOARD_FAULTS_STALE_VOLTAGES));
 }
 
 /*!
@@ -96,6 +99,7 @@ EAGLETRT_STATIC void prv_bms_monitor_voltage_timeout(void *context) {
  */
 EAGLETRT_STATIC void prv_bms_monitor_temperature_timeout(void *context) {
     prv_bms_monitor_increment_counter(context);
+    EAGLETRT_API_UNUSED(cellboard_faults_api_set(CELLBOARD_FAULTS_STALE_DISCHARGE_TEMPERATURES));
 }
 
 /*!
@@ -114,6 +118,7 @@ EAGLETRT_STATIC void prv_bms_monitor_open_wire_timeout(void *context) {
  */
 EAGLETRT_STATIC void prv_bms_monitor_configuration_timeout(void *context) {
     prv_bms_monitor_increment_counter(context);
+    EAGLETRT_API_UNUSED(cellboard_faults_api_set(CELLBOARD_FAULTS_LTC_CONFIGURATION));
 }
 
 /*!
@@ -153,7 +158,7 @@ EAGLETRT_STATIC bool prv_bms_monitor_init_watchdogs(
  */
 EAGLETRT_STATIC void prv_bms_monitor_start_watchdogs(struct Watchdog *const watchdogs, const size_t count) {
     for (size_t i = 0U; i < count; ++i) {
-        (void)cellboard_watchdogs_start(&watchdogs[i]);
+        (void)cellboard_watchdogs_api_start(&watchdogs[i]);
     }
 }
 
@@ -198,7 +203,11 @@ EAGLETRT_STATIC bool prv_bms_monitor_is_configuration_valid(void) {
 EAGLETRT_STATIC void prv_bms_monitor_read_configuration(void) {
     if (prv_bms_monitor_report_error(bms_manager_api_read_configuration())) {
         bms_monitor_handler.configuration_saved = true;
-        (void)cellboard_watchdogs_restart(&bms_monitor_handler.configuration_watchdog);
+        (void)cellboard_watchdogs_api_restart(&bms_monitor_handler.configuration_watchdog);
+
+        if (prv_bms_monitor_is_configuration_valid()) {
+            EAGLETRT_API_UNUSED(cellboard_faults_api_reset(CELLBOARD_FAULTS_LTC_CONFIGURATION));
+        }
     }
 }
 
@@ -210,7 +219,15 @@ EAGLETRT_STATIC void prv_bms_monitor_read_configuration(void) {
 EAGLETRT_STATIC void prv_bms_monitor_read_voltages(const enum BmsManagerVoltageRegister reg) {
     if (prv_bms_monitor_report_error(bms_manager_api_read_voltages(reg))) {
         bms_monitor_handler.voltage_saved[reg] = true;
-        (void)cellboard_watchdogs_restart(&bms_monitor_handler.voltage_watchdogs[reg]);
+        (void)cellboard_watchdogs_api_restart(&bms_monitor_handler.voltage_watchdogs[reg]);
+
+        // The fault is reset only when every register is updated again
+        if (prv_bms_monitor_are_values_updated(
+                bms_monitor_handler.voltage_watchdogs,
+                bms_monitor_handler.voltage_saved,
+                BMS_MANAGER_VOLTAGE_REGISTER_COUNT)) {
+            EAGLETRT_API_UNUSED(cellboard_faults_api_reset(CELLBOARD_FAULTS_STALE_VOLTAGES));
+        }
     }
 }
 
@@ -222,7 +239,15 @@ EAGLETRT_STATIC void prv_bms_monitor_read_voltages(const enum BmsManagerVoltageR
 EAGLETRT_STATIC void prv_bms_monitor_read_temperatures(const enum BmsManagerTemperatureRegister reg) {
     if (prv_bms_monitor_report_error(bms_manager_api_read_temperatures(reg))) {
         bms_monitor_handler.temperature_saved[reg] = true;
-        (void)cellboard_watchdogs_restart(&bms_monitor_handler.temperature_watchdogs[reg]);
+        (void)cellboard_watchdogs_api_restart(&bms_monitor_handler.temperature_watchdogs[reg]);
+
+        // The fault is reset only when every register is updated again
+        if (prv_bms_monitor_are_values_updated(
+                bms_monitor_handler.temperature_watchdogs,
+                bms_monitor_handler.temperature_saved,
+                BMS_MANAGER_TEMPERATURE_REGISTER_COUNT)) {
+            EAGLETRT_API_UNUSED(cellboard_faults_api_reset(CELLBOARD_FAULTS_STALE_DISCHARGE_TEMPERATURES));
+        }
     }
 }
 
@@ -243,7 +268,7 @@ EAGLETRT_STATIC void prv_bms_monitor_read_open_wire_voltages(const enum BmsManag
     }
     if (is_saved && bms_monitor_handler.open_wire_pull_up_saved[reg]) {
         bms_monitor_handler.open_wire_saved[reg] = true;
-        (void)cellboard_watchdogs_restart(&bms_monitor_handler.open_wire_watchdogs[reg]);
+        (void)cellboard_watchdogs_api_restart(&bms_monitor_handler.open_wire_watchdogs[reg]);
     }
 }
 

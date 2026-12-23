@@ -47,6 +47,7 @@ void led_api_set_enable(const bool enabled) {
     blinky_api_enable(&led_handler.blinker, enabled);
 }
 
+// TODO: CHANGE BEHAVIOUR WHILE IN FATAL
 enum LedReturnCode led_api_routine(const milliseconds_t time) {
     const enum LedStatus state = (enum LedStatus)blinky_api_routine(&led_handler.blinker, time);
     led_handler.set(state);

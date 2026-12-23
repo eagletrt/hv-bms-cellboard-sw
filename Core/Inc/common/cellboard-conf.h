@@ -113,6 +113,9 @@
 // Drain of the CAN reception queues
 #define CELLBOARD_TASKS_PROCESS_RX_INTERVAL_MS (1U)
 
+// Update of the LED state
+#define CELLBOARD_TASKS_LED_INTERVAL_MS (10U)
+
 /** @} */
 
 #endif // CELLBOARD_CONF_H

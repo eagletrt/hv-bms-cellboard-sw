@@ -13,16 +13,20 @@
 #include "tasks-api.h"
 
 /*!
- * \brief Initialize the mainboard control tasks
+ * \brief Initialize the cellboard tasks
  *
- * \param tick_callback The function that returns the current tick in milliseconds, it must be monotonic
+ * \attention The modules used by the tasks have to be initialized before the first call to cellboard_tasks_api_routine
+ *
+ * \param[in] tick_callback The function that returns the current tick in milliseconds, it must be monotonic
  *
  * \returns The return code of the tasks module initialization, TASKS_RC_OK on success
  */
 enum TasksReturnCode cellboard_tasks_api_init(task_tick_callback tick_callback);
 
 /*!
- * \brief Run every control task that is due
+ * \brief Run every cellboard task that is due
+ *
+ * \details This function has to be called at every iteration of the main loop
  *
  * \returns The return code of the tasks module routine, TASKS_RC_OK on success
  */
