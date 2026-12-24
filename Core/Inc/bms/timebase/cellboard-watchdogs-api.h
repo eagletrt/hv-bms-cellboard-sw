@@ -16,7 +16,6 @@
 #include <stdbool.h>
 
 #include "cellboard-def.h"
-#include "cellboard-watchdogs.h"
 #include "watchdogs-api.h"
 
 /*!
