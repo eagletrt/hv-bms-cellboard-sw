@@ -127,7 +127,7 @@
  */
 
 // Time that a safe state needs to persist to go back to idle
-#define CELLBOARD_FSM_EXIT_TIMEOUT (2000U)
+#define CELLBOARD_FSM_EXIT_TIMEOUT_MS (2000U)
 
 /** @} */
 

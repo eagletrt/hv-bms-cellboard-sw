@@ -9,8 +9,8 @@
  *          - Balancing: DISCHARGE <-> COOLDOWN, back to IDLE when the balancing is stopped
  *          - Flash: FLASH, back to IDLE at the end of the procedure
  *
- *          A fault goes to FATAL, which goes back to IDLE when all the faults are cleared
- *          or to FLASH to start the flash procedure
+ *          A fault goes to FATAL, which goes back to IDLE when no fault has been set for
+ *          CELLBOARD_FSM_EXIT_TIMEOUT_MS or to FLASH to start the flash procedure
  */
 
 #ifndef CELLBOARD_FSM_API_H

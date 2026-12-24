@@ -10,21 +10,29 @@
 
 #include <stddef.h>
 
+#include "cellboard-conf.h"
 #include "cellboard-faults-api.h"
 #include "cellboard-fsm.h"
 #include "cellboard-watchdogs-api.h"
 #include "eagletrt-api.h"
 #include "eagletrt-fsm-api.h"
 #include "post-api.h"
-#include "watchdogs-api.h"
 
 /*! \brief Handler of the cellboard FSM */
 EAGLETRT_STATIC struct FSMHandler cellboard_fsm_handler;
 
-/*! \brief watchdogs */
+/*! \brief Watchdog that times out when no fault has been set for CELLBOARD_FSM_EXIT_TIMEOUT_MS in the FATAL state */
 EAGLETRT_STATIC struct Watchdog fsm_exit_fatal_watchdog;
 
-EAGLETRT_STATIC void exit_fatal_callback(void *context) {
+/*!
+ * \brief Callback of the watchdog used to exit from the FATAL state
+ *
+ * \details Does nothing, the FATAL state checks by itself if the watchdog has timed out so that the
+ * callback doesn't call a transition outside of the fsm intended structure
+ *
+ * \param[in] context Unused
+ */
+EAGLETRT_STATIC void prv_cellboard_fsm_exit_fatal_callback(void *context) {
     EAGLETRT_API_UNUSED(context);
 }
 
@@ -47,7 +55,8 @@ EAGLETRT_STATIC void prv_cellboard_fsm_do_init(void *data) {
     // Run the Power On Self Test
     const enum PostReturnCode status = (data == NULL) ? POST_RC_NULL_POINTER : post_api_run(*(struct PostInitData *)data);
 
-    watchdogs_api_init_watchdog(&fsm_exit_fatal_watchdog, CELLBOARD_FSM_EXIT_TIMEOUT, exit_fatal_callback, NULL);
+    // An error sets CELLBOARD_FAULTS_WATCHDOGS
+    EAGLETRT_API_UNUSED(cellboard_watchdogs_api_init_watchdog(&fsm_exit_fatal_watchdog, CELLBOARD_FSM_EXIT_TIMEOUT_MS, prv_cellboard_fsm_exit_fatal_callback, NULL));
 
     switch (status) {
         case POST_RC_OK:
@@ -79,7 +88,8 @@ EAGLETRT_STATIC void prv_cellboard_fsm_do_idle(void *data) {
 /*!
  * \brief Wait for the faults to be cleared or for a flash request
  *
- * \details Faults that are never reset, like CELLBOARD_FAULTS_POST_FAILED, keep the FSM in this state
+ * \details Goes back to IDLE when no fault has been set for CELLBOARD_FSM_EXIT_TIMEOUT_MS.
+ * Faults that are never reset, like CELLBOARD_FAULTS_POST_FAILED, keep the FSM in this state
  *
  * \param[in] data The context given to cellboard_fsm_api_run
  */
