@@ -43,4 +43,12 @@ enum CellboardFaultsReturnCode cellboard_faults_api_reset(enum CellboardFault fa
  */
 bool cellboard_faults_api_is_set(enum CellboardFault fault);
 
+/*!
+ * \brief Check if any fault is set
+ *
+ * \retval true if at least one fault is set
+ * \retval false otherwise
+ */
+bool cellboard_faults_api_has_faults(void);
+
 #endif // CELLBOARD_FAULTS_API_H

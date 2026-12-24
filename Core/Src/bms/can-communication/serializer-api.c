@@ -25,10 +25,10 @@
 #include "can-version.h"
 #include "cellboard-conf.h"
 #include "cellboard-def.h"
+#include "cellboard-fsm-api.h"
 #include "discharge-temp-api.h"
 #include "eagletrt.h"
 #include "error-api.h"
-#include "fsm.h"
 #include "identity-api.h"
 #include "temp-api.h"
 #include "volt-api.h"
@@ -132,19 +132,19 @@ EAGLETRT_STATIC enum SerializerReturnCode prv_serializer_prepare_message(
  *
  * \return The CAN signal value, CAN_BMS_TSAC_CELLBOARD_STATUS_FATAL if the state is unknown
  */
-EAGLETRT_STATIC enum CanBmsTsacCellboardStatus prv_serializer_state_to_message(fsm_state_t state) {
+EAGLETRT_STATIC enum CanBmsTsacCellboardStatus prv_serializer_state_to_message(const enum CellboardFsmState state) {
     switch (state) {
-        case FSM_STATE_INIT:
+        case CELLBOARD_FSM_STATE_INIT:
             return CAN_BMS_TSAC_CELLBOARD_STATUS_INIT;
-        case FSM_STATE_IDLE:
+        case CELLBOARD_FSM_STATE_IDLE:
             return CAN_BMS_TSAC_CELLBOARD_STATUS_IDLE;
-        case FSM_STATE_FLASH:
+        case CELLBOARD_FSM_STATE_FLASH:
             return CAN_BMS_TSAC_CELLBOARD_STATUS_FLASH;
-        case FSM_STATE_DISCHARGE:
+        case CELLBOARD_FSM_STATE_DISCHARGE:
             return CAN_BMS_TSAC_CELLBOARD_STATUS_DISCHARGE;
-        case FSM_STATE_COOLDOWN:
+        case CELLBOARD_FSM_STATE_COOLDOWN:
             return CAN_BMS_TSAC_CELLBOARD_STATUS_COOLDOWN;
-        case FSM_STATE_FATAL:
+        case CELLBOARD_FSM_STATE_FATAL:
         default:
             return CAN_BMS_TSAC_CELLBOARD_STATUS_FATAL;
     }
@@ -162,7 +162,7 @@ enum SerializerReturnCode serializer_api_get_status_message(struct SerializerMes
         return code;
     }
 
-    message->payload.tsaccellboard1fsm.status = prv_serializer_state_to_message(fsm_get_status());
+    message->payload.tsaccellboard1fsm.status = prv_serializer_state_to_message(cellboard_fsm_api_get_state());
     return SERIALIZER_RC_OK;
 }
 

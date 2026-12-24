@@ -8,6 +8,8 @@
 
 #include "cellboard-faults-api.h"
 
+#include <stddef.h>
+
 #include "eagletrt-api.h"
 
 EAGLETRT_STATIC struct CellboardFaultHandler cellboard_faults_handler;
@@ -33,4 +35,13 @@ bool cellboard_faults_api_is_set(const enum CellboardFault fault) {
         return false;
     }
     return cellboard_faults_handler.cellboard_faults[fault];
+}
+
+bool cellboard_faults_api_has_faults(void) {
+    for (size_t i = 0U; i < CELLBOARD_FAULTS_COUNT; ++i) {
+        if (cellboard_faults_handler.cellboard_faults[i]) {
+            return true;
+        }
+    }
+    return false;
 }
