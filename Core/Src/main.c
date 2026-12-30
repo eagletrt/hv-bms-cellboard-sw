@@ -36,9 +36,9 @@
 #include <time.h>
 #include "cellboard-conf.h"
 #include "cellboard-def.h"
+#include "cellboard-fsm-api.h"
 #include "cellboard-tasks-api.h"
 #include "cellboard-watchdogs-api.h"
-#include "fsm.h"
 #include "stm32g4xx_it.h"
 #include "post.h"
 #include "eagletrt.h"
@@ -105,7 +105,7 @@ EAGLETRT_STATIC void demo() {
     usart_log("Canlib version: ");
     usart_log(build_time_str);
     usart_log("\r\n");
-    usart_log("Status: %s\r\n", fsm_state_names[fsm_get_status()]);
+    usart_log("Status: %s\r\n", cellboard_fsm_api_get_state_name(cellboard_fsm_api_get_state()));
     usart_log("Cellboard ID: %d\r\n", gpio_get_cellboard_id());
     usart_log("Compilation date: %s %s\r\n", __DATE__, __TIME__);
 
@@ -287,8 +287,6 @@ int main(void) {
     usart_log("\033[2J");
 #endif // CONF_DEMO_ENABLE
 
-    fsm_state_t fsm_state = FSM_STATE_INIT;
-
     // Prepare data for the POST procedure
     struct PostInitData init_data = {
         .can_networks = {
@@ -317,7 +315,9 @@ int main(void) {
 
     usart_log("Starting main application\r\n");
 
-    fsm_state = fsm_run_state(fsm_state, &init_data);
+    // The INIT state runs the POST, which also initializes the tasks that will run the FSM in the main loop
+    EAGLETRT_API_UNUSED(cellboard_fsm_api_init());
+    EAGLETRT_API_UNUSED(cellboard_fsm_api_run(&init_data));
 
     usart_log("POST procedure completed, entering main loop\r\n");
     /* USER CODE END 2 */
@@ -325,23 +325,22 @@ int main(void) {
     /* Infinite loop */
     /* USER CODE BEGIN WHILE */
 
-    fsm_state_t last_fsm_state = fsm_state;
+    enum CellboardFsmState last_fsm_state = cellboard_fsm_api_get_state();
 
     // uint32_t tick = 0;
     while (1) {
-        fsm_state = fsm_run_state(fsm_state, NULL);
-
         // The watchdogs are checked after the tasks that restart them
         EAGLETRT_API_UNUSED(cellboard_tasks_api_routine());
         EAGLETRT_API_UNUSED(cellboard_watchdogs_api_routine());
         EAGLETRT_API_UNUSED(serializer_tasks_api_routine());
 
+        const enum CellboardFsmState fsm_state = cellboard_fsm_api_get_state();
         if (last_fsm_state != fsm_state) {
-            usart_log("FSM state changed: %s -> %s\r\n", fsm_state_names[last_fsm_state], fsm_state_names[fsm_state]);
+            usart_log("FSM state changed: %s -> %s\r\n", cellboard_fsm_api_get_state_name(last_fsm_state), cellboard_fsm_api_get_state_name(fsm_state));
             last_fsm_state = fsm_state;
         }
 
-        HAL_GPIO_WritePin(LED_USER_GPIO_Port, LED_USER_Pin, fsm_state == FSM_STATE_FATAL);
+        HAL_GPIO_WritePin(LED_USER_GPIO_Port, LED_USER_Pin, fsm_state == CELLBOARD_FSM_STATE_FATAL);
 
 #ifdef CONF_MANUAL_DISCHARGE_ENABLE
         cli_discharge(true);

@@ -11,6 +11,7 @@
 #include "bms-monitor-fsm.h"
 #include "can-communication-api.h"
 #include "cellboard-conf.h"
+#include "cellboard-fsm-api.h"
 #include "eagletrt-api.h"
 #include "sensing-api.h"
 #include "led-api.h"
@@ -48,12 +49,13 @@ EAGLETRT_STATIC void prv_cellboard_tasks_run_bms_fsm(uint8_t task_id) {
 /*!
  * \brief Run the main control FSM
  *
- * \attention Not implemented yet, the FSM is still run by the main loop
+ * \details The INIT state is run before the main loop, because it also initializes the tasks
  *
  * \param[in] task_id Unused
  */
 EAGLETRT_STATIC void prv_cellboard_tasks_run_control_fsm(uint8_t task_id) {
     EAGLETRT_API_UNUSED(task_id);
+    EAGLETRT_API_UNUSED(cellboard_fsm_api_run(NULL));
 }
 
 /*!

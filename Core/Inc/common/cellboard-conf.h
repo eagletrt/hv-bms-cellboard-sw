@@ -118,4 +118,17 @@
 
 /** @} */
 
+/*** ######################### FSM ########################### ***/
+
+/**
+ * @defgroup fsm
+ * @brief Fsm configurations
+ * {@
+ */
+
+// Time that a safe state needs to persist to go back to idle
+#define CELLBOARD_FSM_EXIT_TIMEOUT_MS (2000U)
+
+/** @} */
+
 #endif // CELLBOARD_CONF_H
