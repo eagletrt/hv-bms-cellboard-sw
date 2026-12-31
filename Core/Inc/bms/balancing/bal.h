@@ -32,6 +32,7 @@
 
 /*! \brief Default duty cycle*/
 #define BAL_DEFAULT_DUTY_CYCLE (0.4F)
+#define BAL_MAX_DUTY_CYCLE (0.8F)
 
 /*!
  * \brief Return code for the balancing module functions
@@ -40,7 +41,8 @@ enum BalReturnCode {
     BAL_OK,           /*<! The function executed succesfully */
     BAL_NULL_POINTER, /*<! A NULL pointer was given to a function */
     BAL_BUSY,         /*<! The function cannot be executed because the LTCs are busy */
-    BAL_ERROR         /*<! There was an error during balancing */
+    BAL_ERROR,        /*<! There was an error during balancing */
+    BAL_TIMEOUT       /*<! The balancing procedure timed out*/
 };
 
 /*!
@@ -48,8 +50,9 @@ enum BalReturnCode {
  */
 enum BalStatus {
     BAL_STATUS_STOPPED = 0U, /*<! The balancing procedure is stopped */
-    BAL_STATUS_PAUSED,       /*<! The balancing procedure is paused, the cells are not discharging */
-    BAL_STATUS_DISCHARCING   /*<! The balancing procedure is active and the cells are discharging */
+    BAL_STATUS_COOLDOWN,     /*<! The balancing procedure is paused, the cells are not discharging */
+    BAL_STATUS_DISCHARCING,  /*<! The balancing procedure is active and the cells are discharging */
+    BAL_STATUS_STARTING      /*!< The module recieved a balancing request and wants to start */
 };
 
 /*!

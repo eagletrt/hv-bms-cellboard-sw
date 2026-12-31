@@ -26,6 +26,26 @@ void prv_bal_api_timeout(void *context) {
     EAGLETRT_API_UNUSED(context);
 }
 
+/*! \brief Callback for the cooldown timeout */
+void prv_bal_api_cooldown_end(void *context) {
+    EAGLETRT_API_UNUSED(context);
+    if (!bal_api_is_active()) {
+        return;
+    }
+    cellboard_watchdogs_api_restart(&balancing_handler.discharge_watchdog);
+    balancing_handler.status = BAL_STATUS_DISCHARCING;
+}
+
+/*! \brief Callback for the cooldown timeout */
+void prv_bal_api_discharge_end(void *context) {
+    EAGLETRT_API_UNUSED(context);
+    if (!bal_api_is_active()) {
+        return;
+    }
+    cellboard_watchdogs_api_restart(&balancing_handler.cooldown_watchdog);
+    balancing_handler.status = BAL_STATUS_COOLDOWN;
+}
+
 enum BalReturnCode bal_api_init(void) {
     memset(&balancing_handler, 0U, sizeof(balancing_handler));
 
@@ -39,15 +59,14 @@ enum BalReturnCode bal_api_init(void) {
     balancing_handler.status = BAL_STATUS_STOPPED;
 
     // Initialize main balancing watchdogs
-    cellboard_watchdogs_api_init_watchdog(&balancing_handler.discharge_watchdog, BAL_DEFAULT_PERIOD * BAL_DEFAULT_DUTY_CYCLE, prv_bal_api_timeout, NULL);
-    cellboard_watchdogs_api_init_watchdog(&balancing_handler.cooldown_watchdog, BAL_DEFAULT_PERIOD * (1 - BAL_DEFAULT_DUTY_CYCLE), prv_bal_api_timeout, NULL);
+    cellboard_watchdogs_api_init_watchdog(&balancing_handler.discharge_watchdog, BAL_DEFAULT_PERIOD * BAL_DEFAULT_DUTY_CYCLE, prv_bal_api_discharge_end, NULL);
+    cellboard_watchdogs_api_init_watchdog(&balancing_handler.cooldown_watchdog, BAL_DEFAULT_PERIOD * (1 - BAL_DEFAULT_DUTY_CYCLE), prv_bal_api_cooldown_end, NULL);
 
     cellboard_watchdogs_api_init_watchdog(&balancing_handler.timeout_watchdog, BAL_TIMEOUT_MS, prv_bal_api_timeout, NULL);
 
     return BAL_OK;
 }
 
-// TODO: Handle unavailable watchdog
 void bal_api_balancing_set_handle(bool start, volt target, volt threshold) {
     // Ignore stop command if not balancing
     if (!bal_api_is_active() && !start) {
@@ -63,23 +82,28 @@ void bal_api_balancing_set_handle(bool start, volt target, volt threshold) {
     balancing_handler.params.threshold = EAGLETRT_API_CLAMP(threshold, min_threshold, max_threshold);
 
     // Reset watchdog for each new message
-    const WatchdogReturnCode code = watchdog_reset(&balancing_handler.watchdog);
-    switch (code) {
-        case WATCHDOG_TIMED_OUT:
-            watchdog_restart(&balancing_handler.watchdog);
-            break;
-        case WATCHDOG_OK:
-        case WATCHDOG_NOT_RUNNING:
-            break;
-        default:
-            return;
+    cellboard_watchdogs_api_reset(&balancing_handler.timeout_watchdog);
+
+    if (!start) {
+        balancing_handler.status = BAL_STATUS_STOPPED;
+    } else if (balancing_handler.status == BAL_STATUS_STOPPED) {
+        balancing_handler.status = BAL_STATUS_STARTING;
+    }
+}
+
+enum BalReturnCode bal_api_update_duty_cycle(float duty_cycle) {
+    if (duty_cycle > BAL_MAX_DUTY_CYCLE || duty_cycle <= 0) {
+        return BAL_ERROR;
     }
 
-    // Send event to the FSM
-    if (bal_api_is_active() == !start) {
-        balancing_handler.event.type = start ? FSM_EVENT_TYPE_BALANCING_START : FSM_EVENT_TYPE_BALANCING_STOP;
-        fsm_event_trigger(&balancing_handler.event);
-    }
+    // This is not intended behaviour on the library part but it works
+    balancing_handler.discharge_watchdog.timeout = BAL_DEFAULT_PERIOD * duty_cycle;
+    balancing_handler.cooldown_watchdog.timeout = BAL_DEFAULT_PERIOD * (1 - duty_cycle);
+    return BAL_OK;
+}
+
+bool bal_api_is_ready(void) {
+    return balancing_handler.status == BAL_STATUS_STARTING;
 }
 
 bool bal_api_is_active(void) {
@@ -87,28 +111,20 @@ bool bal_api_is_active(void) {
 }
 
 bool bal_api_is_paused(void) {
-    return balancing_handler.status == BAL_STATUS_PAUSED;
+    return balancing_handler.status == BAL_STATUS_COOLDOWN;
 }
 
 enum BalReturnCode bal_api_start(void) {
-    // Check actual balancing state
-    if (bal_api_is_active()) {
-        return BAL_OK;
-    }
 
     // Start watchdog
     cellboard_watchdogs_api_restart(&balancing_handler.timeout_watchdog);
     cellboard_watchdogs_api_start(&balancing_handler.cooldown_watchdog);
 
-    balancing_handler.status = BAL_STATUS_PAUSED;
+    balancing_handler.status = BAL_STATUS_COOLDOWN;
     return BAL_OK;
 }
 
 enum BalReturnCode bal_api_stop(void) {
-    // Check actual balancing status
-    if (!bal_api_is_active()) {
-        return BAL_OK;
-    }
 
     // Set discharge configuration
     bms_manager_api_set_discharge_cells(0U);
@@ -122,4 +138,23 @@ enum BalReturnCode bal_api_stop(void) {
 }
 
 enum BalReturnCode bal_routine(void) {
+    if (cellboard_watchdogs_api_is_timed_out(&balancing_handler.timeout_watchdog)) {
+        return BAL_TIMEOUT;
+    }
+
+    bit_flag32 cells = volt_api_select_values_above_target(balancing_handler.params.target + balancing_handler.params.threshold);
+
+    switch (balancing_handler.status) {
+        case BAL_STATUS_DISCHARCING:
+            bms_manager_api_set_discharge_cells(cells);
+            break;
+        case BAL_STATUS_COOLDOWN:
+            bms_manager_api_set_discharge_cells(0U);
+            break;
+        default:
+            bms_manager_api_set_discharge_cells(0U);
+            return BAL_TIMEOUT;
+    }
+
+    return BAL_OK;
 }
