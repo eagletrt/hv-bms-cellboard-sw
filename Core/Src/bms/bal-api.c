@@ -9,6 +9,7 @@
 
 #include "bal-api.h"
 
+#include <math.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -82,7 +83,7 @@ void bal_api_balancing_set_handle(bool start, volt target, volt threshold) {
     balancing_handler.params.threshold = EAGLETRT_API_CLAMP(threshold, min_threshold, max_threshold);
 
     // Reset watchdog for each new message
-    cellboard_watchdogs_api_reset(&balancing_handler.timeout_watchdog);
+    cellboard_watchdogs_api_restart(&balancing_handler.timeout_watchdog);
 
     if (!start) {
         balancing_handler.status = BAL_STATUS_STOPPED;
@@ -92,13 +93,15 @@ void bal_api_balancing_set_handle(bool start, volt target, volt threshold) {
 }
 
 enum BalReturnCode bal_api_update_duty_cycle(float duty_cycle) {
-    if (duty_cycle > BAL_MAX_DUTY_CYCLE || duty_cycle <= 0) {
+    // Needed to exclude NaNs
+    if (!(duty_cycle < BAL_MAX_DUTY_CYCLE && duty_cycle > 0)) {
         return BAL_ERROR;
     }
 
     // This is not intended behaviour on the library part but it works
     balancing_handler.discharge_watchdog.timeout = BAL_DEFAULT_PERIOD * duty_cycle;
     balancing_handler.cooldown_watchdog.timeout = BAL_DEFAULT_PERIOD * (1 - duty_cycle);
+    balancing_handler.duty_cycle = duty_cycle;
     return BAL_OK;
 }
 

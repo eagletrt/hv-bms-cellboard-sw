@@ -33,6 +33,25 @@ enum BalReturnCode bal_api_init(void);
 void bal_api_balancing_set_handle(bool start, volt target, volt threshold);
 
 /*!
+ * \brief Update the duty cycle of the discharge
+ *
+ * \details Can be called while balancing, the new value is used from the next cooldown or discharge
+ *
+ * \param[in] duty_cycle The part of the period spent discharging, greater than 0 and up to BAL_MAX_DUTY_CYCLE
+ *
+ * \retval BAL_ERROR if the duty cycle is out of range
+ * \retval BAL_OK otherwise
+ */
+enum BalReturnCode bal_api_update_duty_cycle(float duty_cycle);
+
+/*!
+ * \brief Check if the balancing was requested and is ready to start
+ *
+ * \returns bool True if the balancing has to be started, false otherwise
+ */
+bool bal_api_is_ready(void);
+
+/*!
  * \brief Check if the balancing is active
  *
  * \details The balancing is considered active even if it is not discharging
@@ -51,8 +70,7 @@ bool bal_api_is_paused(void);
 /*!
  * \brief Start the balancing mechanism
  *
- * \retval BAL_WATCHDOG_ERROR the interal watchdog could not be started
- * \retval BAL_OK if balancing is already active or if function executed correctly
+ * \retval BAL_OK
  */
 enum BalReturnCode bal_api_start(void);
 
@@ -65,37 +83,27 @@ enum BalReturnCode bal_api_start(void);
 enum BalReturnCode bal_api_stop(void);
 
 /*!
- * \brief Pause the discharge
+ * \brief Set the cells to discharge based on the current balancing status
  *
- * \details The balancing procedure can be paused only if active
- * \details The balancing procedure remains active even if it is paused
+ * \details Has to be called periodically while the balancing is active
  *
- * \return enum BalReturnCode
- *     - BAL_OK
+ * \retval BAL_TIMEOUT if the balancing has to be stopped because it timed out or a stop was requested
+ * \retval BAL_OK otherwise
  */
-enum BalReturnCode bal_api_pause(void);
-
-/*!
- * \brief Resume the discharge
- *
- * \details The balancing procedure can be resumed only if active
- *
- * \return enum BalReturnCode
- *     - BAL_OK
- */
-enum BalReturnCode bal_api_resume(void);
+enum BalReturnCode bal_routine(void);
 
 #else // CONF_BALANCING_MODULE_ENABLE
 
 #define bal_api_init() (BAL_OK)
 #define bal_api_set_balancing_status_handle(payload) (NULL)
 #define bal_api_set_balancing_status_handle (NULL)
+#define bal_api_update_duty_cycle(duty_cycle) (BAL_OK)
+#define bal_api_is_ready() (false)
 #define bal_api_is_active() (false)
 #define bal_api_is_paused() (false)
 #define bal_api_start() (BAL_OK)
 #define bal_api_stop() (BAL_OK)
-#define bal_api_pause() (BAL_OK)
-#define bal_api_resume() (BAL_OK)
+#define bal_routine() (BAL_OK)
 #define bal_api_balancing_set_handle(start, target, threshold) (EAGLETRT_API_NOP())
 
 #endif // CONF_BALANCING_MODULE_ENABLE
