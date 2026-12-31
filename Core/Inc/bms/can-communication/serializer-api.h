@@ -34,11 +34,11 @@ enum SerializerReturnCode serializer_api_get_status_message(struct SerializerMes
 /*!
  * \brief Build the errors message (TsacCellboardNError)
  *
- * \details Carries the expired errors and the open wires given by the error module
+ * \details Carries the cellboard faults that have a field in the message
  *
  * \param[out] message The message to fill
  *
- * \retval SERIALIZER_RC_NULL_POINTER if message or the errors payload is NULL
+ * \retval SERIALIZER_RC_NULL_POINTER if message is NULL
  * \retval SERIALIZER_RC_INVALID_CELLBOARD if the identity of the current cellboard is not valid
  * \retval SERIALIZER_RC_OK otherwise
  */

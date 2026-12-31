@@ -25,10 +25,10 @@
 #include "can-version.h"
 #include "cellboard-conf.h"
 #include "cellboard-def.h"
+#include "cellboard-faults-api.h"
 #include "cellboard-fsm-api.h"
 #include "discharge-temp-api.h"
 #include "eagletrt.h"
-#include "error-api.h"
 #include "identity-api.h"
 #include "temp-api.h"
 #include "volt-api.h"
@@ -170,11 +170,13 @@ enum SerializerReturnCode serializer_api_get_errors_message(struct SerializerMes
         return code;
     }
 
-    const union CanBmsMessage *errors = error_api_get_canlib_payload(NULL);
-    if (errors == NULL) {
-        return SERIALIZER_RC_NULL_POINTER;
-    }
-    message->payload.tsaccellboard1error = errors->tsaccellboard1error;
+    // The other fields stay at 0, the limits of the cells are checked by the mainboard
+    struct CanBmsTsaccellboard1error *payload = &message->payload.tsaccellboard1error;
+    payload->post = cellboard_faults_api_is_set(CELLBOARD_FAULTS_POST_FAILED);
+    payload->can_communication = cellboard_faults_api_is_set(CELLBOARD_FAULTS_CAN_COMMUNICATION);
+    payload->bms_monitor_communication = cellboard_faults_api_is_set(CELLBOARD_FAULTS_LTC_CONFIGURATION) ||
+                                         cellboard_faults_api_is_set(CELLBOARD_FAULTS_STALE_VOLTAGES) ||
+                                         cellboard_faults_api_is_set(CELLBOARD_FAULTS_STALE_DISCHARGE_TEMPERATURES);
     return SERIALIZER_RC_OK;
 }
 

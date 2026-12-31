@@ -22,8 +22,6 @@
 
 /* USER CODE BEGIN 0 */
 
-#include "error-api.h"
-
 /* USER CODE END 0 */
 
 TIM_HandleTypeDef htim2;
