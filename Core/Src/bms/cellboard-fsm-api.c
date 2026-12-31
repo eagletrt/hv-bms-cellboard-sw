@@ -10,6 +10,7 @@
 
 #include <stddef.h>
 
+#include "bal-api.h"
 #include "cellboard-conf.h"
 #include "cellboard-faults-api.h"
 #include "cellboard-fsm.h"
@@ -81,7 +82,9 @@ EAGLETRT_STATIC void prv_cellboard_fsm_do_idle(void *data) {
     }
 
     // TODO: Go to FLASH if a flash is requested
-    // TODO: Go to BALANCING if the start of the balancing is requested
+    if (bal_api_is_ready()) {
+        EAGLETRT_API_UNUSED(fsm_api_transition_to(&cellboard_fsm_handler, CELLBOARD_FSM_STATE_BALANCING));
+    }
 }
 
 /*!
@@ -128,8 +131,15 @@ EAGLETRT_STATIC void prv_cellboard_fsm_do_flash(void *data) {
 EAGLETRT_STATIC void prv_cellboard_fsm_do_balancing(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    // TODO: Go to FATAL if a cellboard fault is set
-    // TODO: Go to IDLE if the stop of the balancing is requested or if its watchdog times out
+    if (cellboard_faults_api_has_faults()) {
+        EAGLETRT_API_UNUSED(fsm_api_transition_to(&cellboard_fsm_handler, CELLBOARD_FSM_STATE_FATAL));
+        return;
+    }
+
+    // Returned both when the mainboard requests the stop and when it stops sending the request
+    if (bal_routine() == BAL_TIMEOUT) {
+        EAGLETRT_API_UNUSED(fsm_api_transition_to(&cellboard_fsm_handler, CELLBOARD_FSM_STATE_IDLE));
+    }
 }
 
 /*!
@@ -162,7 +172,7 @@ EAGLETRT_STATIC void prv_cellboard_fsm_stop_flash_procedure(void *data) {
 EAGLETRT_STATIC void prv_cellboard_fsm_start_balancing(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    // TODO: Start the balancing
+    EAGLETRT_API_UNUSED(bal_api_start());
 }
 
 /*!
@@ -173,7 +183,7 @@ EAGLETRT_STATIC void prv_cellboard_fsm_start_balancing(void *data) {
 EAGLETRT_STATIC void prv_cellboard_fsm_stop_balancing(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    // TODO: Stop the balancing
+    EAGLETRT_API_UNUSED(bal_api_stop());
 }
 
 /*!
@@ -185,8 +195,8 @@ EAGLETRT_STATIC void prv_cellboard_fsm_handle_fatal_error(void *data) {
     EAGLETRT_API_UNUSED(data);
 
     cellboard_watchdogs_api_restart(&fsm_exit_fatal_watchdog);
+    EAGLETRT_API_UNUSED(bal_api_stop());
     // TODO: Change led behaviour
-    // TODO: Stop the balancing
 }
 
 /*! \brief Transitions of the INIT state */

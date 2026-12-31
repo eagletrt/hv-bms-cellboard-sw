@@ -22,9 +22,10 @@
 
 EAGLETRT_STATIC struct BalHandler balancing_handler;
 
-/*! \brief The timeout callback (not needed as the module looks if the watchdogs have timed out)*/
+/*! \brief The timeout callback */
 void prv_bal_api_timeout(void *context) {
     EAGLETRT_API_UNUSED(context);
+    balancing_handler.status = BAL_STATUS_STOPPED;
 }
 
 /*! \brief Callback for the cooldown timeout */
@@ -94,7 +95,7 @@ void bal_api_balancing_set_handle(bool start, volt target, volt threshold) {
 
 enum BalReturnCode bal_api_update_duty_cycle(float duty_cycle) {
     // Needed to exclude NaNs
-    if (!(duty_cycle < BAL_MAX_DUTY_CYCLE && duty_cycle > 0)) {
+    if (!(duty_cycle <= BAL_MAX_DUTY_CYCLE && duty_cycle > 0)) {
         return BAL_ERROR;
     }
 
