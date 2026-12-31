@@ -42,8 +42,7 @@ EAGLETRT_STATIC const char *const cellboard_fsm_state_names[CELLBOARD_FSM_STATE_
     [CELLBOARD_FSM_STATE_IDLE] = "idle",
     [CELLBOARD_FSM_STATE_FATAL] = "fatal",
     [CELLBOARD_FSM_STATE_FLASH] = "flash",
-    [CELLBOARD_FSM_STATE_DISCHARGE] = "discharge",
-    [CELLBOARD_FSM_STATE_COOLDOWN] = "cooldown",
+    [CELLBOARD_FSM_STATE_BALANCING] = "balancing",
 };
 
 /*!
@@ -82,7 +81,7 @@ EAGLETRT_STATIC void prv_cellboard_fsm_do_idle(void *data) {
     }
 
     // TODO: Go to FLASH if a flash is requested
-    // TODO: Go to DISCHARGE if the start of the balancing is requested
+    // TODO: Go to BALANCING if the start of the balancing is requested
 }
 
 /*!
@@ -120,29 +119,17 @@ EAGLETRT_STATIC void prv_cellboard_fsm_do_flash(void *data) {
 }
 
 /*!
- * \brief Discharge the selected cells
+ * \brief Balance the cells
+ *
+ * \details The discharge and cooldown phases are handled by the balancing module
  *
  * \param[in] data The context given to cellboard_fsm_api_run
  */
-EAGLETRT_STATIC void prv_cellboard_fsm_do_discharge(void *data) {
+EAGLETRT_STATIC void prv_cellboard_fsm_do_balancing(void *data) {
     EAGLETRT_API_UNUSED(data);
 
     // TODO: Go to FATAL if a cellboard fault is set
-    // TODO: Go to IDLE if the stop of the balancing is requested
-    // TODO: Go to COOLDOWN when the discharge watchdog times out
-}
-
-/*!
- * \brief Wait for the discharge resistors to cool down
- *
- * \param[in] data The context given to cellboard_fsm_api_run
- */
-EAGLETRT_STATIC void prv_cellboard_fsm_do_cooldown(void *data) {
-    EAGLETRT_API_UNUSED(data);
-
-    // TODO: Go to FATAL if a cellboard fault is set
-    // TODO: Go to IDLE if the stop of the balancing is requested
-    // TODO: Go to DISCHARGE when the cooldown watchdog times out
+    // TODO: Go to IDLE if the stop of the balancing is requested or if its watchdog times out
 }
 
 /*!
@@ -168,51 +155,29 @@ EAGLETRT_STATIC void prv_cellboard_fsm_stop_flash_procedure(void *data) {
 }
 
 /*!
- * \brief Transition function called from IDLE to DISCHARGE
+ * \brief Transition function called from IDLE to BALANCING
  *
  * \param[in] data The context given to cellboard_fsm_api_run
  */
-EAGLETRT_STATIC void prv_cellboard_fsm_start_discharge(void *data) {
+EAGLETRT_STATIC void prv_cellboard_fsm_start_balancing(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    // TODO: Start the balancing and restart the discharge watchdog
+    // TODO: Start the balancing
 }
 
 /*!
- * \brief Transition function called from DISCHARGE to COOLDOWN
+ * \brief Transition function called from BALANCING to IDLE
  *
  * \param[in] data The context given to cellboard_fsm_api_run
  */
-EAGLETRT_STATIC void prv_cellboard_fsm_start_cooldown(void *data) {
+EAGLETRT_STATIC void prv_cellboard_fsm_stop_balancing(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    // TODO: Pause the balancing, stop the discharge watchdog and restart the cooldown one
+    // TODO: Stop the balancing
 }
 
 /*!
- * \brief Transition function called from COOLDOWN to DISCHARGE
- *
- * \param[in] data The context given to cellboard_fsm_api_run
- */
-EAGLETRT_STATIC void prv_cellboard_fsm_restart_discharge(void *data) {
-    EAGLETRT_API_UNUSED(data);
-
-    // TODO: Resume the balancing, stop the cooldown watchdog and restart the discharge one
-}
-
-/*!
- * \brief Transition function called from DISCHARGE or COOLDOWN to IDLE
- *
- * \param[in] data The context given to cellboard_fsm_api_run
- */
-EAGLETRT_STATIC void prv_cellboard_fsm_stop_discharge(void *data) {
-    EAGLETRT_API_UNUSED(data);
-
-    // TODO: Stop the balancing and both watchdogs
-}
-
-/*!
- * \brief Transition function called from IDLE, FLASH, DISCHARGE or COOLDOWN to FATAL
+ * \brief Transition function called from INIT, IDLE, FLASH or BALANCING to FATAL
  *
  * \param[in] data The context given to cellboard_fsm_api_run
  */
@@ -221,7 +186,7 @@ EAGLETRT_STATIC void prv_cellboard_fsm_handle_fatal_error(void *data) {
 
     cellboard_watchdogs_api_restart(&fsm_exit_fatal_watchdog);
     // TODO: Change led behaviour
-    // TODO: Stop the balancing and both watchdogs
+    // TODO: Stop the balancing
 }
 
 /*! \brief Transitions of the INIT state */
@@ -234,7 +199,7 @@ EAGLETRT_STATIC const struct Transition cellboard_fsm_init_transitions[] = {
 EAGLETRT_STATIC const struct Transition cellboard_fsm_idle_transitions[] = {
     { CELLBOARD_FSM_STATE_FATAL,     prv_cellboard_fsm_handle_fatal_error    },
     { CELLBOARD_FSM_STATE_FLASH,     prv_cellboard_fsm_start_flash_procedure },
-    { CELLBOARD_FSM_STATE_DISCHARGE, prv_cellboard_fsm_start_discharge       },
+    { CELLBOARD_FSM_STATE_BALANCING, prv_cellboard_fsm_start_balancing       },
 };
 
 /*! \brief Transitions of the FATAL state */
@@ -249,18 +214,10 @@ EAGLETRT_STATIC const struct Transition cellboard_fsm_flash_transitions[] = {
     { CELLBOARD_FSM_STATE_FATAL, prv_cellboard_fsm_handle_fatal_error   },
 };
 
-/*! \brief Transitions of the DISCHARGE state */
-EAGLETRT_STATIC const struct Transition cellboard_fsm_discharge_transitions[] = {
-    { CELLBOARD_FSM_STATE_IDLE,     prv_cellboard_fsm_stop_discharge     },
-    { CELLBOARD_FSM_STATE_FATAL,    prv_cellboard_fsm_handle_fatal_error },
-    { CELLBOARD_FSM_STATE_COOLDOWN, prv_cellboard_fsm_start_cooldown     },
-};
-
-/*! \brief Transitions of the COOLDOWN state */
-EAGLETRT_STATIC const struct Transition cellboard_fsm_cooldown_transitions[] = {
-    { CELLBOARD_FSM_STATE_IDLE,      prv_cellboard_fsm_stop_discharge     },
-    { CELLBOARD_FSM_STATE_FATAL,     prv_cellboard_fsm_handle_fatal_error },
-    { CELLBOARD_FSM_STATE_DISCHARGE, prv_cellboard_fsm_restart_discharge  },
+/*! \brief Transitions of the BALANCING state */
+EAGLETRT_STATIC const struct Transition cellboard_fsm_balancing_transitions[] = {
+    { CELLBOARD_FSM_STATE_IDLE,  prv_cellboard_fsm_stop_balancing     },
+    { CELLBOARD_FSM_STATE_FATAL, prv_cellboard_fsm_handle_fatal_error },
 };
 
 /*!
@@ -297,19 +254,12 @@ EAGLETRT_STATIC const struct State cellboard_fsm_states[CELLBOARD_FSM_STATE_COUN
                                   .transitions = cellboard_fsm_flash_transitions,
                                   .num_transitions = EAGLETRT_FSM_TRANSITION_LEN(cellboard_fsm_flash_transitions),
                                   },
-    [CELLBOARD_FSM_STATE_DISCHARGE] = {
-                                  .id = CELLBOARD_FSM_STATE_DISCHARGE,
-                                  .function = prv_cellboard_fsm_do_discharge,
-                                  .next_default = CELLBOARD_FSM_STATE_DISCHARGE,
-                                  .transitions = cellboard_fsm_discharge_transitions,
-                                  .num_transitions = EAGLETRT_FSM_TRANSITION_LEN(cellboard_fsm_discharge_transitions),
-                                  },
-    [CELLBOARD_FSM_STATE_COOLDOWN] = {
-                                  .id = CELLBOARD_FSM_STATE_COOLDOWN,
-                                  .function = prv_cellboard_fsm_do_cooldown,
-                                  .next_default = CELLBOARD_FSM_STATE_COOLDOWN,
-                                  .transitions = cellboard_fsm_cooldown_transitions,
-                                  .num_transitions = EAGLETRT_FSM_TRANSITION_LEN(cellboard_fsm_cooldown_transitions),
+    [CELLBOARD_FSM_STATE_BALANCING] = {
+                                  .id = CELLBOARD_FSM_STATE_BALANCING,
+                                  .function = prv_cellboard_fsm_do_balancing,
+                                  .next_default = CELLBOARD_FSM_STATE_BALANCING,
+                                  .transitions = cellboard_fsm_balancing_transitions,
+                                  .num_transitions = EAGLETRT_FSM_TRANSITION_LEN(cellboard_fsm_balancing_transitions),
                                   },
 };
 

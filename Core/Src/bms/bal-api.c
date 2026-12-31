@@ -13,39 +13,37 @@
 #include <string.h>
 
 #include "bal.h"
+#include "bms-manager-api.h"
+#include "cellboard-watchdogs-api.h"
 #include "eagletrt-api.h"
 #include "cellboard-def.h"
-#include "timebase.h"
 #include "volt-api.h"
-#include "watchdog.h"
-
-#ifdef CONF_BALANCING_MODULE_ENABLE
 
 EAGLETRT_STATIC struct BalHandler balancing_handler;
 
-void prv_bal_api_timeout(void) {
-    // Stop balancing
-    balancing_handler.event.type = FSM_EVENT_TYPE_BALANCING_STOP;
-    fsm_event_trigger(&balancing_handler.event);
+/*! \brief The timeout callback (not needed as the module looks if the watchdogs have timed out)*/
+void prv_bal_api_timeout(void *context) {
+    EAGLETRT_API_UNUSED(context);
 }
 
 enum BalReturnCode bal_api_init(void) {
     memset(&balancing_handler, 0U, sizeof(balancing_handler));
 
-    // Set default event
-    balancing_handler.event.type = FSM_EVENT_TYPE_IGNORED;
-
     // Set default balancing parameters
     balancing_handler.params.target = BAL_TARGET_MAX_V;
     balancing_handler.params.threshold = BAL_THRESHOLD_MAX_V;
 
+    balancing_handler.period = BAL_DEFAULT_PERIOD;
+    balancing_handler.duty_cycle = BAL_DEFAULT_DUTY_CYCLE;
+
     balancing_handler.status = BAL_STATUS_STOPPED;
 
-    // Initialize main balancing watchdog
-    (void)watchdog_init(
-        &balancing_handler.watchdog,
-        TIMEBASE_MS_TO_TICKS(BAL_TIMEOUT_MS, timebase_get_resolution()),
-        prv_bal_api_timeout);
+    // Initialize main balancing watchdogs
+    cellboard_watchdogs_api_init_watchdog(&balancing_handler.discharge_watchdog, BAL_DEFAULT_PERIOD * BAL_DEFAULT_DUTY_CYCLE, prv_bal_api_timeout, NULL);
+    cellboard_watchdogs_api_init_watchdog(&balancing_handler.cooldown_watchdog, BAL_DEFAULT_PERIOD * (1 - BAL_DEFAULT_DUTY_CYCLE), prv_bal_api_timeout, NULL);
+
+    cellboard_watchdogs_api_init_watchdog(&balancing_handler.timeout_watchdog, BAL_TIMEOUT_MS, prv_bal_api_timeout, NULL);
+
     return BAL_OK;
 }
 
@@ -99,18 +97,10 @@ enum BalReturnCode bal_api_start(void) {
     }
 
     // Start watchdog
-    const WatchdogReturnCode code = watchdog_restart(&balancing_handler.watchdog);
-    if (code != WATCHDOG_OK && code != WATCHDOG_NOT_RUNNING) {
-        return BAL_WATCHDOG_ERROR;
-    }
+    cellboard_watchdogs_api_restart(&balancing_handler.timeout_watchdog);
+    cellboard_watchdogs_api_start(&balancing_handler.cooldown_watchdog);
 
-    // Set discharge configuration
-    const volt target = balancing_handler.params.target + balancing_handler.params.threshold;
-    const bit_flag32 cells_to_discharge = volt_api_select_values_above_target(target);
-    (void)bms_manager_api_set_discharge_cells(cells_to_discharge);
-    // TODO: Set CELLBOARD_FAULTS_BALANCING if the discharged cells read from the LTCs do not match the requested ones
-
-    balancing_handler.status = BAL_STATUS_DISCHARCING;
+    balancing_handler.status = BAL_STATUS_PAUSED;
     return BAL_OK;
 }
 
@@ -121,54 +111,15 @@ enum BalReturnCode bal_api_stop(void) {
     }
 
     // Set discharge configuration
-    (void)bms_manager_api_set_discharge_cells(0U);
+    bms_manager_api_set_discharge_cells(0U);
 
     // Stop watchdog
-    (void)watchdog_stop(&balancing_handler.watchdog);
+    cellboard_watchdogs_api_reset(&balancing_handler.timeout_watchdog);
+    cellboard_watchdogs_api_reset(&balancing_handler.cooldown_watchdog);
+    cellboard_watchdogs_api_reset(&balancing_handler.discharge_watchdog);
     balancing_handler.status = BAL_STATUS_STOPPED;
     return BAL_OK;
 }
 
-enum BalReturnCode bal_api_pause(void) {
-    if (!bal_api_is_active() || bal_api_is_paused()) {
-        return BAL_OK;
-    }
-    // Set discharge configuration
-    (void)bms_manager_api_set_discharge_cells(0U);
-    balancing_handler.status = BAL_STATUS_PAUSED;
-    return BAL_OK;
+enum BalReturnCode bal_routine(void) {
 }
-
-enum BalReturnCode bal_api_resume(void) {
-    if ((bal_api_is_active() && !bal_api_is_paused()) || balancing_handler.status == BAL_STATUS_STOPPED) {
-        return BAL_OK;
-    }
-    // Set discharge configuration
-    const volt target = balancing_handler.params.target + balancing_handler.params.threshold;
-    const bit_flag32 cells_to_discharge = volt_api_select_values_above_target(target);
-    (void)bms_manager_api_set_discharge_cells(cells_to_discharge);
-    balancing_handler.status = BAL_STATUS_DISCHARCING;
-    return BAL_OK;
-}
-
-#ifdef CONF_BALANCING_STRINGS_ENABLE
-
-EAGLETRT_STATIC char *bal_module_name = "balancing";
-
-EAGLETRT_STATIC char *bal_return_code_name[] = {
-    [BAL_OK] = "ok",
-    [BAL_NULL_POINTER] = "null pointer",
-    [BAL_BUSY] = "busy",
-    [BAL_WATCHDOG_ERROR] = "watchdog error"
-};
-
-EAGLETRT_STATIC char *bal_return_code_description[] = {
-    [BAL_OK] = "executed succesfully",
-    [BAL_NULL_POINTER] = "attempt to dereference a null pointer",
-    [BAL_BUSY] = "the target is busy",
-    [BAL_WATCHDOG_ERROR] = "the internal watchdog encountered an error"
-};
-
-#endif // CONF_BALANCING_STRINGS_ENABLE
-
-#endif // CONF_BALANCING_MODULE_ENABLE

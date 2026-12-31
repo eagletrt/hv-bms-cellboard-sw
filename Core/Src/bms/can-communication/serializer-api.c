@@ -140,10 +140,8 @@ EAGLETRT_STATIC enum CanBmsTsacCellboardStatus prv_serializer_state_to_message(c
             return CAN_BMS_TSAC_CELLBOARD_STATUS_IDLE;
         case CELLBOARD_FSM_STATE_FLASH:
             return CAN_BMS_TSAC_CELLBOARD_STATUS_FLASH;
-        case CELLBOARD_FSM_STATE_DISCHARGE:
+        case CELLBOARD_FSM_STATE_BALANCING:
             return CAN_BMS_TSAC_CELLBOARD_STATUS_DISCHARGE;
-        case CELLBOARD_FSM_STATE_COOLDOWN:
-            return CAN_BMS_TSAC_CELLBOARD_STATUS_COOLDOWN;
         case CELLBOARD_FSM_STATE_FATAL:
         default:
             return CAN_BMS_TSAC_CELLBOARD_STATUS_FATAL;
