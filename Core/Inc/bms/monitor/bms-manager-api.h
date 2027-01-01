@@ -182,7 +182,7 @@ enum BmsManagerReturnCode bms_manager_api_set_discharge_cells(bit_flag32 cells);
 
 /*!
  * \brief Get the cells that are being currently discharged
- *
+ * 
  * \returns bit_flag32 The bitmask where the n-th bit represent the n-th cell (up to 32)
  */
 bit_flag32 bms_manager_api_get_discharge_cells(void);

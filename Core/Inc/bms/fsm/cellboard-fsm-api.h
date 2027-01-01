@@ -6,7 +6,7 @@
  * \brief Main cellboard FSM that handles all the operations of the BMS
  *
  * \details From IDLE it can start one of two procedures:
- *          - Balancing: DISCHARGE <-> COOLDOWN, back to IDLE when the balancing is stopped
+ *          - Balancing: BALANCING, back to IDLE when the balancing is stopped
  *          - Flash: FLASH, back to IDLE at the end of the procedure
  *
  *          A fault goes to FATAL, which goes back to IDLE when no fault has been set for
