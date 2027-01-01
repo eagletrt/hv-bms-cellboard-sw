@@ -16,7 +16,6 @@
 #include "can-bms.h"
 #include "eagletrt-api.h"
 #include "flash-control-api.h"
-#include <math.h>
 
 enum CanCommunicationReturnCode can_communication_router_api_receive_bms(struct CanCommunicationFrame *frame) {
     if (frame == nullptr) {
@@ -41,9 +40,8 @@ enum CanCommunicationReturnCode can_communication_router_api_receive_bms(struct 
             break;
         default:
 
-            if (frame->id >= CAN_BMS_MESSAGE_INDEX_TSACCELLBOARD1FLASHINGTX && frame->id <= CAN_BMS_MESSAGE_INDEX_TSACCELLBOARD6FLASHINGRX) {
-
-                uint8_t cell_id = (int)ceilf((float)(frame->id - CAN_BMS_MESSAGE_INDEX_TSACCELLBOARD1FLASHINGTX + 1) / 2);
+            if (frame->id >= CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1FLASHINGTX && frame->id <= CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6FLASHINGRX) {
+                const uint8_t cell_id = (uint8_t)((frame->id - CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1FLASHINGTX) / 2U);
 
                 EAGLETRT_API_UNUSED(flash_api_handle_message(cell_id));
             }

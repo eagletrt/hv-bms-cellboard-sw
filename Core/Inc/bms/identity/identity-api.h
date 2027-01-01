@@ -26,7 +26,7 @@ enum IdentityReturnCode identity_api_init(enum CellboardId cellboard_id);
 /*!
  * \brief Get the cellboard idenfitier
  *
- * \return enum CellboardId The cellboard id
+ * \return enum CellboardId The cellboard id (0-5)
  */
 enum CellboardId identity_api_get_cellboard_id(void);
 
