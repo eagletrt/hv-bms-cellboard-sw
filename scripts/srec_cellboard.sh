@@ -1,13 +1,7 @@
 #!/usr/bin/bash
 
-pio run -t clean
-pio run -e base
+pio run -e release-bootloader -t clean
+pio run -e release-bootloader
 
-
-srec_cat ./.pio/build/base/firmware.bin \
-  -binary \
-  -offset 0x08003000 \
-  -o ./binaries/cellboard.srec \
-  -Motorola \
-  -address-length=4
-
+# The image already contains the address (0x08008000) and the OpenBLT checksum
+cp ./.pio/build/release-bootloader/firmware.srec ./binaries/cellboard.srec
