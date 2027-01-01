@@ -47,7 +47,10 @@ bool flash_api_is_flashing(void) {
     return flash_handler.flashing;
 }
 
-enum FlashReturnCodes flash_api_handle_message(bool is_target) {
+enum FlashReturnCodes flash_api_handle_message(uint8_t cell_id) {
+
+    bool is_target = (cell_id == identity_api_get_cellboard_id());
+
     if (is_target && !bal_api_is_discharging()) {
         flash_handler.reset();
         return FLASH_RC_OK;

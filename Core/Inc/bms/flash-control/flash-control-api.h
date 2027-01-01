@@ -38,11 +38,11 @@ bool flash_api_is_flashing(void);
  *
  * \attention This function can reset the microcontroller
  *
- * \param[in] is_target True if the message is for this cellboard, false if it is for another one
+ * \param[in] cell_id The ID of the target
  *
  * \retval FLASH_RC_ERROR if this cellboard is the target but its cells are discharging
  * \retval FLASH_RC_OK otherwise
  */
-enum FlashReturnCodes flash_api_handle_message(bool is_target);
+enum FlashReturnCodes flash_api_handle_message(uint8_t cell_id);
 
 #endif // FLASH_CONTROL_API_H
