@@ -82,16 +82,17 @@
  * CAN controller channel.
  *
  */
+#include "fdcan.h"
 /** \brief Enable/disable CAN transport layer. */
 #define BOOT_COM_CAN_ENABLE             (1)
 /** \brief Configure the desired CAN baudrate. */
 #define BOOT_COM_CAN_BAUDRATE           (1000000)
-/** \brief Configure CAN message ID target->host. */
-#define BOOT_COM_CAN_TX_MSG_ID          (0x001 /*| 0x80000000*/)
+/** \brief Configure CAN message ID target->host. It depends on the cellboard. */
+#define BOOT_COM_CAN_TX_MSG_ID          (fdcan_get_flashing_tx_id())
 /** \brief Configure number of bytes in the target->host CAN message. */
 #define BOOT_COM_CAN_TX_MAX_DATA        (8)
-/** \brief Configure CAN message ID host->target. */
-#define BOOT_COM_CAN_RX_MSG_ID          (0x002 /*| 0x80000000*/)
+/** \brief Configure CAN message ID host->target. It depends on the cellboard. */
+#define BOOT_COM_CAN_RX_MSG_ID          (fdcan_get_flashing_rx_id())
 /** \brief Configure number of bytes in the host->target CAN message. */
 #define BOOT_COM_CAN_RX_MAX_DATA        (8)
 /** \brief Select the desired CAN peripheral as a zero based index. */

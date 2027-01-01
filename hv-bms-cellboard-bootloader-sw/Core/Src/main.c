@@ -92,6 +92,7 @@ int main(void)
   MX_FDCAN1_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+  gpio_cellboard_id_init();
   BootInit();
   HAL_FDCAN_Start(&HCAN_BMS);
 
