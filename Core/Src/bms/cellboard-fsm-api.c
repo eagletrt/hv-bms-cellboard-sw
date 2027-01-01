@@ -17,7 +17,10 @@
 #include "cellboard-watchdogs-api.h"
 #include "eagletrt-api.h"
 #include "eagletrt-fsm-api.h"
+#include "flash-control-api.h"
 #include "post-api.h"
+#include "serializer-tasks-api.h"
+#include "serializer-tasks.h"
 
 /*! \brief Handler of the cellboard FSM */
 EAGLETRT_STATIC struct FSMHandler cellboard_fsm_handler;
@@ -80,8 +83,10 @@ EAGLETRT_STATIC void prv_cellboard_fsm_do_idle(void *data) {
         EAGLETRT_API_UNUSED(fsm_api_transition_to(&cellboard_fsm_handler, CELLBOARD_FSM_STATE_FATAL));
         return;
     }
-
-    // TODO: Go to FLASH if a flash is requested
+    if (flash_api_is_flashing()) {
+        EAGLETRT_API_UNUSED(fsm_api_transition_to(&cellboard_fsm_handler, CELLBOARD_FSM_STATE_FLASH));
+        return;
+    }
     if (bal_api_is_ready()) {
         EAGLETRT_API_UNUSED(fsm_api_transition_to(&cellboard_fsm_handler, CELLBOARD_FSM_STATE_BALANCING));
     }
@@ -106,8 +111,6 @@ EAGLETRT_STATIC void prv_cellboard_fsm_do_fatal(void *data) {
         EAGLETRT_API_UNUSED(fsm_api_transition_to(&cellboard_fsm_handler, CELLBOARD_FSM_STATE_IDLE));
         return;
     }
-
-    // TODO: Go to FLASH if a flash is requested
 }
 
 /*!
@@ -118,7 +121,11 @@ EAGLETRT_STATIC void prv_cellboard_fsm_do_fatal(void *data) {
 EAGLETRT_STATIC void prv_cellboard_fsm_do_flash(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    // TODO: Run the flash procedure and go to IDLE when it ends or times out
+    // display cute animation on the leds
+
+    if (!flash_api_is_flashing()) {
+        EAGLETRT_API_UNUSED(fsm_api_transition_to(&cellboard_fsm_handler, CELLBOARD_FSM_STATE_IDLE));
+    }
 }
 
 /*!
@@ -150,7 +157,7 @@ EAGLETRT_STATIC void prv_cellboard_fsm_do_balancing(void *data) {
 EAGLETRT_STATIC void prv_cellboard_fsm_start_flash_procedure(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    // TODO: Start the flash procedure
+    serializer_tasks_api_suppress_comms(SERIALIZER_TASKS_PRIORITY_LOW, true);
 }
 
 /*!
@@ -161,7 +168,7 @@ EAGLETRT_STATIC void prv_cellboard_fsm_start_flash_procedure(void *data) {
 EAGLETRT_STATIC void prv_cellboard_fsm_stop_flash_procedure(void *data) {
     EAGLETRT_API_UNUSED(data);
 
-    // TODO: Stop the flash procedure
+    serializer_tasks_api_suppress_comms(SERIALIZER_TASKS_PRIORITY_LOW, false);
 }
 
 /*!

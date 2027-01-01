@@ -10,6 +10,7 @@
 
 #include "post-api.h"
 
+#include "flash-control-api.h"
 #include "identity-api.h"
 #include "cellboard-tasks-api.h"
 #include "cellboard-watchdogs-api.h"
@@ -57,7 +58,7 @@ enum PostReturnCode prv_post_api_modules_init(const struct PostInitData *const d
     (void)discharge_temp_api_init();
     (void)can_communication_api_init(data->can_networks);
     (void)bal_api_init();
-    // TODO: Initialize the flash procedure when it is implemented again, it needs data->system_reset
+    (void)flash_api_init(data->system_reset);
     (void)led_api_init(data->led_set, data->led_toggle);
 
     // After the modules that give the values to send
