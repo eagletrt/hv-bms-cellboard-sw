@@ -13,8 +13,6 @@
 #include "can-communication.h"
 #include "cellboard-conf.h"
 
-#ifdef CONF_CAN_COMM_MODULE_ENABLE
-
 /*!
  * \brief Initialize the CAN communication module.
  * \param[in] configs Per-network configuration array containing all required callbacks.
@@ -87,15 +85,5 @@ enum CanCommunicationReturnCode can_communication_api_process_tx(enum CanCommuni
  * \retval CAN_COMMUNICATION_RC_ERROR If a PAL internal pipeline fault is encountered.
  */
 enum CanCommunicationReturnCode can_communication_api_process_rx(enum CanCommunicationNetwork network);
-
-#else // CONF_CAN_COMM_MODULE_ENABLE
-
-#define can_communication_api_init(configs) (CAN_COMMUNICATION_RC_OK)
-#define can_communication_api_add_to_tx(network, frame) (CAN_COMMUNICATION_RC_OK)
-#define can_communication_api_add_to_rx(network, frame) (CAN_COMMUNICATION_RC_OK)
-#define can_communication_api_process_tx(network) (CAN_COMMUNICATION_RC_OK)
-#define can_communication_api_process_rx(network) (CAN_COMMUNICATION_RC_OK)
-
-#endif // CONF_CAN_COMM_MODULE_ENABLE
 
 #endif // CAN_COMMUNICATION_API_H

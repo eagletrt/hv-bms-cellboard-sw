@@ -14,8 +14,6 @@
 #include "identity.h"
 #include "eagletrt-api.h"
 
-#ifdef CONF_IDENTITY_MODULE_ENABLE
-
 /*!
  * \brief Initialize all the info about the cellboard identity
  *
@@ -40,13 +38,5 @@ enum CellboardId identity_api_get_cellboard_id(void);
  * \return seconds The build time
  */
 seconds identity_api_get_build_time(void);
-
-#else // CONF_IDENTITY_MODULE_ENABLE
-
-#define identity_api_init(cellboard_id) EAGLETRT_API_NOP()
-#define identity_api_get_cellboard_id() (CELLBOARD_ID_0)
-#define identity_api_get_build_time() (0U)
-
-#endif // CONF_IDENTITY_MODULE_ENABLE
 
 #endif // IDENTITY_API_H

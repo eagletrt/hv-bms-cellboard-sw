@@ -15,8 +15,6 @@
 #include "can-bms-api.h"
 #include "can-bms.h"
 
-#ifdef CONF_CAN_COMM_MODULE_ENABLE
-
 enum CanCommunicationReturnCode can_communication_router_api_receive_bms(struct CanCommunicationFrame *frame) {
     if (frame == nullptr) {
         return CAN_COMMUNICATION_RC_NULL_POINTER;
@@ -44,5 +42,3 @@ enum CanCommunicationReturnCode can_communication_router_api_receive_bms(struct 
 
     return CAN_COMMUNICATION_RC_OK;
 }
-
-#endif // CONF_CAN_COMM_MODULE_ENABLE
