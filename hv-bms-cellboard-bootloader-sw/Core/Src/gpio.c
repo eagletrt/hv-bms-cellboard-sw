@@ -89,5 +89,34 @@ void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 2 */
+static uint32_t cellboard_id;
+
+void gpio_cellboard_id_init(void)
+{
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+  /* MX_GPIO_Init sets these pins as analog, which always read as 0 */
+  GPIO_InitStruct.Pin = ID_SELECTOR_0_Pin|ID_SELECTOR_1_Pin|ID_SELECTOR_2_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(ID_SELECTOR_GPIO_Port, &GPIO_InitStruct);
+
+  /* Keep this the same as gpio_get_cellboard_id in the firmware */
+  cellboard_id = 0U;
+  if (HAL_GPIO_ReadPin(ID_SELECTOR_GPIO_Port, ID_SELECTOR_0_Pin) == GPIO_PIN_SET)
+    cellboard_id |= 1U << 0U;
+  if (HAL_GPIO_ReadPin(ID_SELECTOR_GPIO_Port, ID_SELECTOR_1_Pin) == GPIO_PIN_SET)
+    cellboard_id |= 1U << 1U;
+  if (HAL_GPIO_ReadPin(ID_SELECTOR_GPIO_Port, ID_SELECTOR_2_Pin) == GPIO_PIN_SET)
+    cellboard_id |= 1U << 2U;
+
+  if (cellboard_id >= CELLBOARD_COUNT)
+    cellboard_id = CELLBOARD_COUNT - 1U;
+}
+
+uint32_t gpio_get_cellboard_id(void)
+{
+  return cellboard_id;
+}
 
 /* USER CODE END 2 */

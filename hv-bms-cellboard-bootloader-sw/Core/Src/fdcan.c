@@ -21,6 +21,8 @@
 #include "fdcan.h"
 
 /* USER CODE BEGIN 0 */
+#include "gpio.h"
+#include "can-bms.h"
 
 /* USER CODE END 0 */
 
@@ -138,5 +140,16 @@ void HAL_FDCAN_MspDeInit(FDCAN_HandleTypeDef* fdcanHandle)
 }
 
 /* USER CODE BEGIN 1 */
+
+/* Each cellboard has two consecutive IDs (TX and RX) */
+uint32_t fdcan_get_flashing_tx_id(void)
+{
+  return CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1FLASHINGTX + (2U * gpio_get_cellboard_id());
+}
+
+uint32_t fdcan_get_flashing_rx_id(void)
+{
+  return CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1FLASHINGRX + (2U * gpio_get_cellboard_id());
+}
 
 /* USER CODE END 1 */

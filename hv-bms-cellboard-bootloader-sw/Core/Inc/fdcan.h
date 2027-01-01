@@ -43,6 +43,15 @@ extern FDCAN_HandleTypeDef hfdcan1;
 void MX_FDCAN1_Init(void);
 
 /* USER CODE BEGIN Prototypes */
+/*!
+ * \brief Get the CAN ID of the flashing messages sent by this cellboard
+ */
+uint32_t fdcan_get_flashing_tx_id(void);
+
+/*!
+ * \brief Get the CAN ID of the flashing messages received by this cellboard
+ */
+uint32_t fdcan_get_flashing_rx_id(void);
 
 /* USER CODE END Prototypes */
 

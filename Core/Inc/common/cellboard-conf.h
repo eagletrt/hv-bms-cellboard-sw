@@ -24,27 +24,6 @@
 
 /** @} */
 
-/*** ######################### MODULE SELECTION ########################## ***/
-
-/**
- * @defgroup modules
- * @brief Enable or disable the internal modules of the project
- * {@
- */
-#define CONF_POST_MODULE_ENABLE
-#define CONF_IDENTITY_MODULE_ENABLE
-#define CONF_TIMEBASE_MODULE_ENABLE
-#define CONF_TASKS_MODULE_ENABLE
-#define CONF_VOLTAGE_MODULE_ENABLE
-#define CONF_TEMPERATURE_MODULE_ENABLE
-#define CONF_CAN_COMM_MODULE_ENABLE
-#define CONF_WATCHDOG_MODULE_ENABLE
-#define CONF_BALANCING_MODULE_ENABLE
-#define CONF_BMS_MANAGER_MODULE_ENABLE
-#define CONF_LED_MODULE_ENABLE
-
-/** @} */
-
 /*** ######################### STRINGS INFORMATION ####################### ***/
 
 /**

@@ -63,7 +63,8 @@ MEMORY
 {
 RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 112K
 /*FLASH (rx)      : ORIGIN = 0x8000000, LENGTH = 512K*/
-FLASH (rx)      : ORIGIN = 0x8003000, LENGTH = 500K /* WHEN CHANGING THIS ALWAYS DO A pio run --target clean to reset cache*/
+/* The first 32K are reserved for the bootloader */
+FLASH (rx)      : ORIGIN = 0x8008000, LENGTH = 512K - 32K /* WHEN CHANGING THIS ALWAYS DO A pio run --target clean to reset cache*/
 }
 
 /* Define output sections */
@@ -74,6 +75,7 @@ SECTIONS
   {
     . = ALIGN(4);
     KEEP(*(.isr_vector)) /* Startup code */
+    LONG(0) /* OpenBLT checksum, the bootloader expects it right after the vector table */
     . = ALIGN(4);
   } >FLASH
 

@@ -14,8 +14,6 @@
 #include "bal.h"
 #include "cellboard-def.h"
 
-#ifdef CONF_BALANCING_MODULE_ENABLE
-
 /*!
  * \brief Initialize the internal balancing handler structure
  *
@@ -68,6 +66,13 @@ bool bal_api_is_active(void);
 bool bal_api_is_paused(void);
 
 /*!
+ * \brief Check if the the cellboard is currently discharging
+ *
+ * \returns bool True if it is actively discharging, false otherwise
+ */
+bool bal_api_is_discharging(void);
+
+/*!
  * \brief Start the balancing mechanism
  *
  * \retval BAL_OK
@@ -91,21 +96,5 @@ enum BalReturnCode bal_api_stop(void);
  * \retval BAL_OK otherwise
  */
 enum BalReturnCode bal_routine(void);
-
-#else // CONF_BALANCING_MODULE_ENABLE
-
-#define bal_api_init() (BAL_OK)
-#define bal_api_set_balancing_status_handle(payload) (NULL)
-#define bal_api_set_balancing_status_handle (NULL)
-#define bal_api_update_duty_cycle(duty_cycle) (BAL_OK)
-#define bal_api_is_ready() (false)
-#define bal_api_is_active() (false)
-#define bal_api_is_paused() (false)
-#define bal_api_start() (BAL_OK)
-#define bal_api_stop() (BAL_OK)
-#define bal_routine() (BAL_OK)
-#define bal_api_balancing_set_handle(start, target, threshold) (EAGLETRT_API_NOP())
-
-#endif // CONF_BALANCING_MODULE_ENABLE
 
 #endif // BAL_API_H

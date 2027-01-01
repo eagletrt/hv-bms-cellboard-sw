@@ -18,8 +18,6 @@
 #include "pal-api.h"
 #include "arena-allocator-api.h"
 
-#ifdef CONF_CAN_COMM_MODULE_ENABLE
-
 EAGLETRT_STATIC struct CanCommunicationHandler handler;
 
 /*!
@@ -239,5 +237,3 @@ EAGLETRT_STATIC char *can_communication_return_code_description[] = {
 };
 
 #endif // CONF_CAN_COMM_STRINGS_ENABLE
-
-#endif // CONF_CAN_COMM_MODULE_ENABLE

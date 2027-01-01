@@ -33,12 +33,32 @@ extern "C" {
 /* USER CODE END Includes */
 
 /* USER CODE BEGIN Private defines */
+/* Same pins as the ID selector of the firmware */
+#define ID_SELECTOR_0_Pin GPIO_PIN_5
+#define ID_SELECTOR_1_Pin GPIO_PIN_6
+#define ID_SELECTOR_2_Pin GPIO_PIN_7
+#define ID_SELECTOR_GPIO_Port GPIOA
+
+#define CELLBOARD_COUNT (6U)
 
 /* USER CODE END Private defines */
 
 void MX_GPIO_Init(void);
 
 /* USER CODE BEGIN Prototypes */
+/*!
+ * \brief Configure the ID selector pins and read the ID of this cellboard
+ *
+ * \attention Must be called after MX_GPIO_Init and before BootInit
+ */
+void gpio_cellboard_id_init(void);
+
+/*!
+ * \brief Get the ID of this cellboard
+ *
+ * \return The ID, from 0 to 5 as in the firmware
+ */
+uint32_t gpio_get_cellboard_id(void);
 
 /* USER CODE END Prototypes */
 

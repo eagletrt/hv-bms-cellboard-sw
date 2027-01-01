@@ -118,6 +118,10 @@ bool bal_api_is_paused(void) {
     return balancing_handler.status == BAL_STATUS_COOLDOWN;
 }
 
+bool bal_api_is_discharging(void) {
+    return balancing_handler.status == BAL_STATUS_DISCHARCING;
+}
+
 enum BalReturnCode bal_api_start(void) {
 
     // Start watchdog
